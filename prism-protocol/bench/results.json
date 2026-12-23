@@ -1,0 +1,671 @@
+{
+  "research_toy": true,
+  "note": "RESEARCH TOY. Simulated policies/scenarios from the prism core; rates averaged over seeds 42..46, 400 trials each. Overhead measured from real split_message share lengths.",
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "trials_per_seed": 400,
+  "policies": [
+    "prism",
+    "prism_wide",
+    "single_e2e",
+    "replicated"
+  ],
+  "scenarios": [
+    "clean",
+    "lossy",
+    "outage",
+    "compromise_1",
+    "compromise_2",
+    "colluding_k",
+    "metadata_observer"
+  ],
+  "results": [
+    {
+      "policy": "prism",
+      "scenario": "clean",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 5,
+      "shares_needed": 3,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 6.4,
+      "mean_latency_ticks": 2.987,
+      "metadata_exposure": 0.0
+    },
+    {
+      "policy": "prism",
+      "scenario": "lossy",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 5,
+      "shares_needed": 3,
+      "reconstruction_rate": 0.898,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 6.4,
+      "mean_latency_ticks": 4.235,
+      "metadata_exposure": 0.0
+    },
+    {
+      "policy": "prism",
+      "scenario": "outage",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 5,
+      "shares_needed": 3,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 6.4,
+      "mean_latency_ticks": 4.1635,
+      "metadata_exposure": 0.0
+    },
+    {
+      "policy": "prism",
+      "scenario": "compromise_1",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 5,
+      "shares_needed": 3,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 6.4,
+      "mean_latency_ticks": 3.0545,
+      "metadata_exposure": 0.0
+    },
+    {
+      "policy": "prism",
+      "scenario": "compromise_2",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 5,
+      "shares_needed": 3,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 6.4,
+      "mean_latency_ticks": 3.0065,
+      "metadata_exposure": 0.0
+    },
+    {
+      "policy": "prism",
+      "scenario": "colluding_k",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 5,
+      "shares_needed": 3,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 1.0,
+      "overhead_ratio": 6.4,
+      "mean_latency_ticks": 2.9530000000000003,
+      "metadata_exposure": 0.0
+    },
+    {
+      "policy": "prism",
+      "scenario": "metadata_observer",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 5,
+      "shares_needed": 3,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 6.4,
+      "mean_latency_ticks": 2.974,
+      "metadata_exposure": 0.0
+    },
+    {
+      "policy": "prism_wide",
+      "scenario": "clean",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 9,
+      "shares_needed": 5,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 11.52,
+      "mean_latency_ticks": 2.9490000000000003,
+      "metadata_exposure": 0.0
+    },
+    {
+      "policy": "prism_wide",
+      "scenario": "lossy",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 9,
+      "shares_needed": 5,
+      "reconstruction_rate": 0.9460000000000001,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 11.52,
+      "mean_latency_ticks": 4.0465,
+      "metadata_exposure": 0.0
+    },
+    {
+      "policy": "prism_wide",
+      "scenario": "outage",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 9,
+      "shares_needed": 5,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 11.52,
+      "mean_latency_ticks": 3.6109999999999998,
+      "metadata_exposure": 0.0
+    },
+    {
+      "policy": "prism_wide",
+      "scenario": "compromise_1",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 9,
+      "shares_needed": 5,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 11.52,
+      "mean_latency_ticks": 2.9995000000000003,
+      "metadata_exposure": 0.0
+    },
+    {
+      "policy": "prism_wide",
+      "scenario": "compromise_2",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 9,
+      "shares_needed": 5,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 11.52,
+      "mean_latency_ticks": 3.027,
+      "metadata_exposure": 0.0
+    },
+    {
+      "policy": "prism_wide",
+      "scenario": "colluding_k",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 9,
+      "shares_needed": 5,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 1.0,
+      "overhead_ratio": 11.52,
+      "mean_latency_ticks": 2.9935,
+      "metadata_exposure": 0.0
+    },
+    {
+      "policy": "prism_wide",
+      "scenario": "metadata_observer",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 9,
+      "shares_needed": 5,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 11.52,
+      "mean_latency_ticks": 2.98,
+      "metadata_exposure": 0.0
+    },
+    {
+      "policy": "single_e2e",
+      "scenario": "clean",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 1,
+      "shares_needed": 1,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 1.0,
+      "mean_latency_ticks": 3.0045,
+      "metadata_exposure": 1.0
+    },
+    {
+      "policy": "single_e2e",
+      "scenario": "lossy",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 1,
+      "shares_needed": 1,
+      "reconstruction_rate": 0.7425,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 1.0,
+      "mean_latency_ticks": 4.7844999999999995,
+      "metadata_exposure": 1.0
+    },
+    {
+      "policy": "single_e2e",
+      "scenario": "outage",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 1,
+      "shares_needed": 1,
+      "reconstruction_rate": 0.6005,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 1.0,
+      "mean_latency_ticks": 5.8149999999999995,
+      "metadata_exposure": 1.0
+    },
+    {
+      "policy": "single_e2e",
+      "scenario": "compromise_1",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 1,
+      "shares_needed": 1,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 1.0,
+      "overhead_ratio": 1.0,
+      "mean_latency_ticks": 3.055,
+      "metadata_exposure": 1.0
+    },
+    {
+      "policy": "single_e2e",
+      "scenario": "compromise_2",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 1,
+      "shares_needed": 1,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 1.0,
+      "overhead_ratio": 1.0,
+      "mean_latency_ticks": 2.9555,
+      "metadata_exposure": 1.0
+    },
+    {
+      "policy": "single_e2e",
+      "scenario": "colluding_k",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 1,
+      "shares_needed": 1,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 1.0,
+      "overhead_ratio": 1.0,
+      "mean_latency_ticks": 2.9575,
+      "metadata_exposure": 1.0
+    },
+    {
+      "policy": "single_e2e",
+      "scenario": "metadata_observer",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 1,
+      "shares_needed": 1,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 1.0,
+      "mean_latency_ticks": 3.023,
+      "metadata_exposure": 1.0
+    },
+    {
+      "policy": "replicated",
+      "scenario": "clean",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 5,
+      "shares_needed": 1,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 5.0,
+      "mean_latency_ticks": 1.4300000000000002,
+      "metadata_exposure": 1.0
+    },
+    {
+      "policy": "replicated",
+      "scenario": "lossy",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 5,
+      "shares_needed": 1,
+      "reconstruction_rate": 0.999,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 5.0,
+      "mean_latency_ticks": 1.701,
+      "metadata_exposure": 1.0
+    },
+    {
+      "policy": "replicated",
+      "scenario": "outage",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 5,
+      "shares_needed": 1,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 5.0,
+      "mean_latency_ticks": 1.7845,
+      "metadata_exposure": 1.0
+    },
+    {
+      "policy": "replicated",
+      "scenario": "compromise_1",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 5,
+      "shares_needed": 1,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 1.0,
+      "overhead_ratio": 5.0,
+      "mean_latency_ticks": 1.3945,
+      "metadata_exposure": 1.0
+    },
+    {
+      "policy": "replicated",
+      "scenario": "compromise_2",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 5,
+      "shares_needed": 1,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 1.0,
+      "overhead_ratio": 5.0,
+      "mean_latency_ticks": 1.433,
+      "metadata_exposure": 1.0
+    },
+    {
+      "policy": "replicated",
+      "scenario": "colluding_k",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 5,
+      "shares_needed": 1,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 1.0,
+      "overhead_ratio": 5.0,
+      "mean_latency_ticks": 1.4135000000000002,
+      "metadata_exposure": 1.0
+    },
+    {
+      "policy": "replicated",
+      "scenario": "metadata_observer",
+      "trials_per_seed": 400,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "shares_sent": 5,
+      "shares_needed": 1,
+      "reconstruction_rate": 1.0,
+      "compromise_rate": 0.0,
+      "overhead_ratio": 5.0,
+      "mean_latency_ticks": 1.415,
+      "metadata_exposure": 1.0
+    }
+  ],
+  "overhead": [
+    {
+      "message_bytes": 32,
+      "policy": "prism",
+      "k": 3,
+      "shares_sent": 5,
+      "share_bytes": 64,
+      "bytes_sent": 320,
+      "overhead_ratio": 10.0
+    },
+    {
+      "message_bytes": 32,
+      "policy": "prism_wide",
+      "k": 5,
+      "shares_sent": 9,
+      "share_bytes": 64,
+      "bytes_sent": 576,
+      "overhead_ratio": 18.0
+    },
+    {
+      "message_bytes": 32,
+      "policy": "single_e2e",
+      "k": 1,
+      "shares_sent": 1,
+      "share_bytes": 64,
+      "bytes_sent": 64,
+      "overhead_ratio": 2.0
+    },
+    {
+      "message_bytes": 32,
+      "policy": "replicated",
+      "k": 1,
+      "shares_sent": 5,
+      "share_bytes": 64,
+      "bytes_sent": 320,
+      "overhead_ratio": 10.0
+    },
+    {
+      "message_bytes": 200,
+      "policy": "prism",
+      "k": 3,
+      "shares_sent": 5,
+      "share_bytes": 256,
+      "bytes_sent": 1280,
+      "overhead_ratio": 6.4
+    },
+    {
+      "message_bytes": 200,
+      "policy": "prism_wide",
+      "k": 5,
+      "shares_sent": 9,
+      "share_bytes": 256,
+      "bytes_sent": 2304,
+      "overhead_ratio": 11.52
+    },
+    {
+      "message_bytes": 200,
+      "policy": "single_e2e",
+      "k": 1,
+      "shares_sent": 1,
+      "share_bytes": 256,
+      "bytes_sent": 256,
+      "overhead_ratio": 1.28
+    },
+    {
+      "message_bytes": 200,
+      "policy": "replicated",
+      "k": 1,
+      "shares_sent": 5,
+      "share_bytes": 256,
+      "bytes_sent": 1280,
+      "overhead_ratio": 6.4
+    },
+    {
+      "message_bytes": 2000,
+      "policy": "prism",
+      "k": 3,
+      "shares_sent": 5,
+      "share_bytes": 4096,
+      "bytes_sent": 20480,
+      "overhead_ratio": 10.24
+    },
+    {
+      "message_bytes": 2000,
+      "policy": "prism_wide",
+      "k": 5,
+      "shares_sent": 9,
+      "share_bytes": 4096,
+      "bytes_sent": 36864,
+      "overhead_ratio": 18.432
+    },
+    {
+      "message_bytes": 2000,
+      "policy": "single_e2e",
+      "k": 1,
+      "shares_sent": 1,
+      "share_bytes": 4096,
+      "bytes_sent": 4096,
+      "overhead_ratio": 2.048
+    },
+    {
+      "message_bytes": 2000,
+      "policy": "replicated",
+      "k": 1,
+      "shares_sent": 5,
+      "share_bytes": 4096,
+      "bytes_sent": 20480,
+      "overhead_ratio": 10.24
+    }
+  ]
+}

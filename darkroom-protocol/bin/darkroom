@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Darkroom Protocol CLI.
+
+RESEARCH TOY -- simulation only. Not secure messaging.
+
+Usage:
+    bin/darkroom demo
+    bin/darkroom bench
+    bin/darkroom sim [--policy P] [--scenario S] [--seed N]
+
+Exit codes: 0 success; 2 refusal because the core simulation
+(Slice A, ``darkroom.run_simulation``) is absent -- no numbers are
+produced in that case; 1 usage error or runtime failure.
+"""
+import argparse
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BANNER = "RESEARCH TOY -- simulation only. Not secure messaging."
+
+
+class Parser(argparse.ArgumentParser):
+    """ArgumentParser that exits 1 (not argparse's default 2) on error,
+    so exit 2 unambiguously means 'core absent, refused'."""
+
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        self.exit(1, f"{self.prog}: error: {message}\n")
+
+
+def load_bench_module():
+    """Load bench/bench.py (policy/scenario lists, core loader, bench)."""
+    bench_path = ROOT / "bench" / "bench.py"
+    spec = importlib.util.spec_from_file_location("darkroom_bench", bench_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load benchmark module at {bench_path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def build_parser(bench):
+    parser = Parser(
+        prog="darkroom",
+        description=f"Darkroom Protocol CLI. {BANNER}",
+    )
+    sub = parser.add_subparsers(dest="command")
+
+    sub.add_parser(
+        "demo",
+        help="one small illustrative run (darkroom policy, calm scenario)",
+    )
+    sub.add_parser(
+        "bench",
+        help="run all policies x scenarios and write bench/results.json",
+    )
+    sim = sub.add_parser(
+        "sim", help="run one simulation and print its metrics as JSON"
+    )
+    sim.add_argument("--policy", choices=bench.POLICIES, default="darkroom")
+    sim.add_argument("--scenario", choices=bench.SCENARIOS, default="calm")
+    sim.add_argument("--seed", type=int, default=1)
+    return parser
+
+
+def main(argv=None):
+    try:
+        bench = load_bench_module()
+    except Exception as exc:
+        print(f"darkroom: cannot load bench/bench.py: {exc!r}", file=sys.stderr)
+        return 1
+
+    parser = build_parser(bench)
+    args = parser.parse_args(argv)
+    if args.command is None:
+        parser.print_usage(sys.stderr)
+        print("darkroom: error: a subcommand is required "
+              "(demo, bench, or sim)", file=sys.stderr)
+        return 1
+
+    try:
+        run_simulation = bench.load_core(ROOT)
+    except bench.CoreAbsent as exc:
+        print(f"darkroom: {exc}", file=sys.stderr)
+        return 2
+    except Exception as exc:  # present but broken core
+        print(f"darkroom: core failed to load: {exc!r}", file=sys.stderr)
+        return 1
+
+    try:
+        if args.command == "demo":
+            metrics = run_simulation("darkroom", "calm", seed=1)
+            if not isinstance(metrics, dict):
+                raise TypeError(
+                    f"run_simulation returned {type(metrics).__name__}, "
+                    "expected a dict"
+                )
+            print(BANNER)
+            print("Demo run: policy=darkroom scenario=calm seed=1")
+            print(json.dumps(metrics, indent=2, sort_keys=True))
+            print("Full comparison: bin/darkroom bench "
+                  "(all policies x scenarios, honest losses included).")
+            return 0
+        if args.command == "sim":
+            metrics = run_simulation(
+                args.policy, args.scenario, seed=args.seed
+            )
+            if not isinstance(metrics, dict):
+                raise TypeError(
+                    f"run_simulation returned {type(metrics).__name__}, "
+                    "expected a dict"
+                )
+            print(json.dumps(metrics, indent=2, sort_keys=True))
+            return 0
+        if args.command == "bench":
+            payload = bench.run_bench(run_simulation)
+            path = bench.write_results(payload)
+            print(BANNER)
+            print(
+                f"Wrote {len(payload['results'])} runs "
+                f"({len(bench.POLICIES)} policies x "
+                f"{len(bench.SCENARIOS)} scenarios x "
+                f"{len(bench.SEEDS)} seeds) to {path}"
+            )
+            return 0
+    except Exception as exc:
+        print(f"darkroom: {args.command} failed: {exc!r}", file=sys.stderr)
+        return 1
+    return 1  # unreachable: argparse restricts the subcommand set
+
+
+if __name__ == "__main__":
+    sys.exit(main())

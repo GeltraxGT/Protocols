@@ -1,0 +1,182 @@
+{
+  "coercion": {
+    "quorum-2-of-3": {
+      "approvals_mean": 1.996,
+      "availability": 0.9960000000000001,
+      "blocked_rate": 0.0040000000000000036,
+      "compromise_rate": 0.5469999999999999,
+      "mean_latency_ticks": 3.992630846395998
+    },
+    "quorum-3-of-5": {
+      "approvals_mean": 2.976,
+      "availability": 0.9800000000000001,
+      "blocked_rate": 0.020000000000000018,
+      "compromise_rate": 0.205,
+      "mean_latency_ticks": 5.335171942855845
+    },
+    "quorum-4-of-7": {
+      "approvals_mean": 3.8920000000000003,
+      "availability": 0.916,
+      "blocked_rate": 0.08399999999999999,
+      "compromise_rate": 0.0,
+      "mean_latency_ticks": 6.514232003095195
+    },
+    "single": {
+      "approvals_mean": 1.0,
+      "availability": 1.0,
+      "blocked_rate": 0.0,
+      "compromise_rate": 1.0,
+      "mean_latency_ticks": 2.4878709841119684
+    }
+  },
+  "collusion": {
+    "quorum-2-of-3": {
+      "approvals_mean": 1.996,
+      "availability": 0.9960000000000001,
+      "blocked_rate": 0.0040000000000000036,
+      "compromise_rate": 0.36,
+      "mean_latency_ticks": 3.992630846395998
+    },
+    "quorum-3-of-5": {
+      "approvals_mean": 2.976,
+      "availability": 0.9800000000000001,
+      "blocked_rate": 0.020000000000000018,
+      "compromise_rate": 0.312,
+      "mean_latency_ticks": 5.335171942855845
+    },
+    "quorum-4-of-7": {
+      "approvals_mean": 3.8920000000000003,
+      "availability": 0.916,
+      "blocked_rate": 0.08399999999999999,
+      "compromise_rate": 0.28500000000000003,
+      "mean_latency_ticks": 6.514232003095195
+    },
+    "single": {
+      "approvals_mean": 1.0,
+      "availability": 1.0,
+      "blocked_rate": 0.0,
+      "compromise_rate": 0.406,
+      "mean_latency_ticks": 2.4878709841119684
+    }
+  },
+  "device_theft": {
+    "quorum-2-of-3": {
+      "approvals_mean": 1.996,
+      "availability": 0.9960000000000001,
+      "blocked_rate": 0.0040000000000000036,
+      "compromise_rate": 0.231,
+      "mean_latency_ticks": 3.992630846395998
+    },
+    "quorum-3-of-5": {
+      "approvals_mean": 2.976,
+      "availability": 0.9800000000000001,
+      "blocked_rate": 0.020000000000000018,
+      "compromise_rate": 0.0,
+      "mean_latency_ticks": 5.335171942855845
+    },
+    "quorum-4-of-7": {
+      "approvals_mean": 3.8920000000000003,
+      "availability": 0.916,
+      "blocked_rate": 0.08399999999999999,
+      "compromise_rate": 0.0,
+      "mean_latency_ticks": 6.514232003095195
+    },
+    "single": {
+      "approvals_mean": 1.0,
+      "availability": 1.0,
+      "blocked_rate": 0.0,
+      "compromise_rate": 1.0,
+      "mean_latency_ticks": 2.4878709841119684
+    }
+  },
+  "lost_shares": {
+    "quorum-2-of-3": {
+      "approvals_mean": 1.7240000000000002,
+      "availability": 0.766,
+      "blocked_rate": 0.23399999999999999,
+      "compromise_rate": 0.0,
+      "mean_latency_ticks": 4.620477738731504
+    },
+    "quorum-3-of-5": {
+      "approvals_mean": 2.722,
+      "availability": 0.782,
+      "blocked_rate": 0.21800000000000003,
+      "compromise_rate": 0.0,
+      "mean_latency_ticks": 6.148565256349319
+    },
+    "quorum-4-of-7": {
+      "approvals_mean": 3.54,
+      "availability": 0.6679999999999999,
+      "blocked_rate": 0.332,
+      "compromise_rate": 0.0,
+      "mean_latency_ticks": 7.366521623344665
+    },
+    "single": {
+      "approvals_mean": 0.705,
+      "availability": 0.705,
+      "blocked_rate": 0.29500000000000004,
+      "compromise_rate": 0.0,
+      "mean_latency_ticks": 2.880648952051845
+    }
+  },
+  "members_offline": {
+    "quorum-2-of-3": {
+      "approvals_mean": 1.625,
+      "availability": 0.682,
+      "blocked_rate": 0.31799999999999995,
+      "compromise_rate": 0.0,
+      "mean_latency_ticks": 5.225794192454609
+    },
+    "quorum-3-of-5": {
+      "approvals_mean": 2.5130000000000003,
+      "availability": 0.625,
+      "blocked_rate": 0.375,
+      "compromise_rate": 0.0,
+      "mean_latency_ticks": 6.774424235406419
+    },
+    "quorum-4-of-7": {
+      "approvals_mean": 3.152,
+      "availability": 0.44000000000000006,
+      "blocked_rate": 0.5599999999999999,
+      "compromise_rate": 0.0,
+      "mean_latency_ticks": 7.929447886608512
+    },
+    "single": {
+      "approvals_mean": 0.651,
+      "availability": 0.651,
+      "blocked_rate": 0.349,
+      "compromise_rate": 0.0,
+      "mean_latency_ticks": 3.2053707370157363
+    }
+  },
+  "normal": {
+    "quorum-2-of-3": {
+      "approvals_mean": 1.996,
+      "availability": 0.9960000000000001,
+      "blocked_rate": 0.0040000000000000036,
+      "compromise_rate": 0.0,
+      "mean_latency_ticks": 3.992630846395998
+    },
+    "quorum-3-of-5": {
+      "approvals_mean": 2.976,
+      "availability": 0.9800000000000001,
+      "blocked_rate": 0.020000000000000018,
+      "compromise_rate": 0.0,
+      "mean_latency_ticks": 5.335171942855845
+    },
+    "quorum-4-of-7": {
+      "approvals_mean": 3.8920000000000003,
+      "availability": 0.916,
+      "blocked_rate": 0.08399999999999999,
+      "compromise_rate": 0.0,
+      "mean_latency_ticks": 6.514232003095195
+    },
+    "single": {
+      "approvals_mean": 1.0,
+      "availability": 1.0,
+      "blocked_rate": 0.0,
+      "compromise_rate": 0.0,
+      "mean_latency_ticks": 2.4878709841119684
+    }
+  }
+}

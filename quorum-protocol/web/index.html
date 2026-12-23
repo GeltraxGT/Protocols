@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quorum Protocol — k-of-n approval demo</title>
+<meta name="description" content="In-browser simulation of threshold approval: no single member can execute alone when k is greater than 1.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="loading" role="status" aria-live="polite"><div class="spinner" aria-hidden="true"></div><p>Loading quorum simulation…</p></div>
+
+<header class="banner" role="banner">
+  <strong>RESEARCH TOY — do not use in production.</strong>
+  <span>Labelled in-browser simulation. No real keys, signatures, or security claim. Benchmark numbers in the repository are authoritative; this demo mirrors the rules qualitatively.</span>
+</header>
+
+<main>
+  <section class="intro">
+    <p class="eyebrow">Threshold communication</p>
+    <h1>No one acts alone.</h1>
+    <p class="lede">A proposal executes only when <strong>k distinct members</strong> approve. Steal one share, lose one member, or coerce one person — with a real quorum, that is still not enough. With a single key, it is everything.</p>
+  </section>
+
+  <section class="layout" aria-label="Quorum simulation">
+    <div class="stage-card">
+      <div class="stage-head">
+        <div><h2 id="policy-title">3-of-5 quorum</h2><p id="policy-sub">Any 3 of 5 members must approve.</p></div>
+        <div class="verdict" id="verdict" aria-live="polite">BLOCKED — needs 3 more approvals</div>
+      </div>
+
+      <div class="stage" id="stage">
+        <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="ring-track" cx="100" cy="100" r="86"></circle>
+          <circle class="ring-fill" id="ring-fill" cx="100" cy="100" r="86"></circle>
+          <circle class="ring-attacker" id="ring-attacker" cx="100" cy="100" r="74"></circle>
+        </svg>
+        <div class="proposal" id="proposal">
+          <span class="proposal-kicker">Proposal #1</span>
+          <strong>Release the archive key</strong>
+          <span id="proposal-state">Pending — 0 of 3 approvals</span>
+          <button id="execute" type="button" disabled>Execute — locked</button>
+        </div>
+        <div id="members"></div>
+      </div>
+      <p class="hint">Click a member (or Tab to them and press Enter) to approve. Click an honest approval again to withdraw it. The outer ring is honest approvals; the inner dashed ring is attacker-controlled shares.</p>
+      <div class="legend" aria-label="Legend">
+        <span><i class="dot available"></i>Available</span>
+        <span><i class="dot approved"></i>Approved ✓</span>
+        <span><i class="dot offline"></i>Offline / lost ✕</span>
+        <span><i class="dot stolen"></i>Share stolen !</span>
+        <span><i class="dot coerced"></i>Coerced ⚠</span>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <h2>Controls</h2>
+      <label for="policy">Policy</label>
+      <select id="policy">
+        <option value="single">Single key — 1-of-1</option>
+        <option value="2-of-3">Quorum — 2-of-3</option>
+        <option value="3-of-5" selected>Quorum — 3-of-5</option>
+        <option value="4-of-7">Quorum — 4-of-7</option>
+      </select>
+      <p class="explain" id="policy-explain"></p>
+
+      <div class="buttons">
+        <button id="approve-next" type="button" class="primary">Approve next member</button>
+        <button id="steal" type="button" class="danger">Attacker steals a share</button>
+        <button id="offline" type="button">Member goes offline / loses share</button>
+        <button id="coerce" type="button" class="danger">Coerce a member (forces approval for attacker)</button>
+        <button id="new-proposal" type="button">New proposal</button>
+        <button id="reset" type="button">Reset all</button>
+      </div>
+
+      <h2>Status — in words</h2>
+      <dl class="counters" aria-live="polite">
+        <div><dt>Honest approvals</dt><dd id="c-approvals">0 of 3 needed</dd></div>
+        <div><dt>Attacker shares</dt><dd id="c-attacker">0 of 3 needed to compromise</dd></div>
+        <div><dt>Available members</dt><dd id="c-available">5 of 5 not offline</dd></div>
+        <div><dt>Can execute?</dt><dd id="c-execute">No</dd></div>
+        <div><dt>Compromised?</dt><dd id="c-compromised">No</dd></div>
+        <div><dt>Blocked reason</dt><dd id="c-blocked">Needs 3 more honest approvals.</dd></div>
+      </dl>
+
+      <h2>What just happened</h2>
+      <ol id="log" aria-live="polite"></ol>
+    </aside>
+  </section>
+
+  <section class="notes">
+    <article><h3>Why single fails</h3><p>Under <strong>single (1-of-1)</strong>, one stolen share <em>is</em> the whole authority: attacker shares (1) reach k (1), so the system is compromised immediately. Try it — select Single, then “Attacker steals a share”.</p></article>
+    <article><h3>Why quorum helps — and costs</h3><p>At 3-of-5 an attacker must accumulate 3 shares, and the group can still act if 2 members are offline. Push offline members past that and availability falls off a cliff: fewer than k available means nobody can execute, attacker included.</p></article>
+    <article><h3>Coercion is not solved</h3><p>Coercion forces an approval the attacker controls. One coerced member is survivable at k&gt;1; coerce k members and the quorum itself is captured. Thresholds raise the price — they do not remove the threat.</p></article>
+  </section>
+</main>
+<footer>Quorum Protocol · RESEARCH TOY · simulation only · no external resources</footer>
+<script src="app.js"></script>
+</body>
+</html>

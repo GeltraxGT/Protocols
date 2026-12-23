@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Darkroom Protocol — rotating dead-drops (simulation)</title>
+<meta name="description" content="Labelled simulation of rendezvous without a directory: rotating dead-drops derived from a shared secret. Research toy, not secure messaging.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231a0505'/%3E%3Ccircle cx='16' cy='13' r='6' fill='%23ff3b30'/%3E%3Crect x='7' y='22' width='18' height='3' rx='1.5' fill='%23ffb340'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#120303; --bg2:#1c0705; --panel:#24100b; --panel2:#2e150e;
+  --ink:#f6e8d8; --muted:#c9a88f; --faint:#9a7a63;
+  --red:#ff3b30; --red-soft:#ff6b5e; --amber:#ffb340; --green:#7ee2a0;
+  --line:#4a2418; --focus:#ffd166;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{
+  margin:0; background:
+    radial-gradient(900px 500px at 50% -10%, rgba(255,59,48,.22), transparent 60%),
+    radial-gradient(700px 420px at 90% 110%, rgba(255,179,64,.10), transparent 60%),
+    linear-gradient(180deg,var(--bg2),var(--bg));
+  color:var(--ink);
+  font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.5; min-height:100vh;
+}
+a{color:var(--amber)}
+:focus-visible{outline:3px solid var(--focus); outline-offset:2px; border-radius:6px}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 18px 48px}
+
+/* loading */
+#loader{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:50;transition:opacity .45s ease}
+#loader.done{opacity:0;pointer-events:none}
+.loader-card{text-align:center}
+.safelight{width:54px;height:54px;margin:0 auto 14px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff9a8a,var(--red) 55%,#7a0d08);box-shadow:0 0 44px rgba(255,59,48,.75);animation:pulse 1.1s ease-in-out infinite alternate}
+@keyframes pulse{from{transform:scale(.92);opacity:.75}to{transform:scale(1.05);opacity:1}}
+.loader-card p{color:var(--muted);margin:0;letter-spacing:.14em;text-transform:uppercase;font-size:12px}
+
+.banner{
+  border:1px solid #7a2a1a;background:linear-gradient(90deg,rgba(255,59,48,.18),rgba(255,179,64,.10));
+  border-radius:var(--radius);padding:12px 16px;display:flex;gap:12px;align-items:flex-start;margin-bottom:18px;
+}
+.banner strong{letter-spacing:.08em}
+.banner p{margin:0;color:var(--ink)}
+.banner .tag{flex:none;background:var(--red);color:#fff;font-weight:800;font-size:11px;letter-spacing:.12em;padding:4px 8px;border-radius:999px;margin-top:2px}
+
+header h1{font-size:clamp(30px,5vw,52px);line-height:1.02;margin:6px 0 8px;letter-spacing:-.02em}
+header h1 .glow{color:var(--red-soft);text-shadow:0 0 26px rgba(255,59,48,.55)}
+.lede{color:var(--muted);max-width:72ch;margin:0 0 18px;font-size:17px}
+.lede code{color:var(--amber);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em}
+
+.controls{display:flex;flex-wrap:wrap;gap:14px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:16px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label,.field legend{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:700}
+fieldset.field{border:0;margin:0;padding:0}
+.seg{display:flex;background:#170806;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{appearance:none;border:0;background:transparent;color:var(--muted);padding:7px 13px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--red);color:#fff;font-weight:700}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]:hover{color:#fff}
+select,input[type="range"]{accent-color:var(--red)}
+select{background:#170806;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:9px 16px;border-radius:999px;font:inherit;cursor:pointer;font-weight:650}
+.btn:hover{border-color:var(--red-soft)}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.spacer{flex:1}
+.kbd-hint{color:var(--faint);font-size:12.5px;width:100%}
+kbd{background:#170806;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-family:ui-monospace,monospace;font-size:11px}
+
+.stage-card{background:linear-gradient(180deg,#200a06,#160504);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px;overflow:hidden}
+.stage-head{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.stage-head h2{margin:0;font-size:18px}
+.epoch{color:var(--amber);font-family:ui-monospace,monospace;font-size:13.5px}
+.status{color:var(--muted);margin:0 0 12px;min-height:1.5em}
+.status strong{color:var(--ink)}
+
+/* film strip */
+.film{display:flex;gap:6px;margin:0 0 14px;overflow:hidden}
+.film i{flex:1;height:10px;border-radius:3px;background:#0d0202;border:1px solid #3a1a10}
+.film i.on{background:var(--amber);border-color:var(--amber);box-shadow:0 0 10px rgba(255,179,64,.6)}
+
+.room{position:relative;display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:820px){.room{grid-template-columns:1fr 210px}}
+.drops{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:560px){.drops{grid-template-columns:repeat(3,1fr)}}
+.drop{
+  position:relative;min-height:96px;border:1px solid var(--line);border-radius:12px;
+  background:linear-gradient(180deg,#2a120b,#1d0a06);padding:10px;overflow:hidden;
+  transition:border-color .3s ease, box-shadow .3s ease, background .3s ease;
+}
+.drop .id{font-family:ui-monospace,monospace;font-size:11px;color:var(--faint);letter-spacing:.08em}
+.drop .slot{position:absolute;left:10px;right:10px;bottom:12px;height:8px;border-radius:99px;background:#0d0202;border:1px solid #3a1a10}
+.drop.active{border-color:var(--red);box-shadow:0 0 0 1px var(--red),0 0 26px rgba(255,59,48,.35);background:linear-gradient(180deg,#3d140c,#240b06)}
+.drop.active .id{color:var(--amber)}
+.drop.directory-node{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber),0 0 26px rgba(255,179,64,.30)}
+.drop.watched::after{content:"👁 watched";position:absolute;top:8px;right:8px;font-size:10.5px;color:var(--amber);letter-spacing:.04em}
+.drop .env{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);font-size:22px;line-height:1;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+.drop .spam{position:absolute;bottom:24px;font-size:13px;opacity:.85}
+.drop .who{position:absolute;top:26px;left:10px;display:flex;gap:5px}
+.avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;color:#160504;border:2px solid rgba(255,255,255,.65)}
+.avatar.alice{background:var(--amber)} .avatar.bob{background:var(--green)}
+.drop .label{position:absolute;bottom:26px;left:10px;font-size:11px;color:var(--muted)}
+.directory-sign{position:absolute;top:24px;right:10px;font-size:11px;color:var(--amber);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+
+.side{display:flex;flex-direction:column;gap:10px}
+.actor{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px}
+.actor h3{margin:0 0 4px;font-size:14px;display:flex;align-items:center;gap:8px}
+.actor p{margin:0;color:var(--muted);font-size:13.5px}
+.actor.observer{border-color:#6b3a16;background:linear-gradient(180deg,#2c1708,#1d0d05)}
+.eye{font-size:20px}
+.meter{height:8px;border-radius:99px;background:#170806;border:1px solid var(--line);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),var(--red));width:0%;transition:width .4s ease}
+
+.counters{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:16px}
+.counter{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.counter .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:700}
+.counter .v{font-size:21px;font-weight:750;line-height:1.25;margin-top:4px;text-transform:capitalize}
+.counter .note{color:var(--muted);font-size:13px;margin-top:4px}
+
+.grid2{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:820px){.grid2{grid-template-columns:1.15fr .85fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.card h2{margin:0 0 8px;font-size:18px}
+.card p,.card li{color:var(--muted)}
+.card strong{color:var(--ink)}
+.log{list-style:none;margin:0;padding:0;max-height:264px;overflow:auto;display:flex;flex-direction:column;gap:7px;font-size:13.5px}
+.log li{border-left:3px solid var(--line);padding:2px 0 2px 10px;color:var(--muted)}
+.log li.good{border-color:var(--green)} .log li.bad{border-color:var(--red)} .log li.warn{border-color:var(--amber)}
+.log b{color:var(--ink)}
+footer{color:var(--faint);font-size:13px;margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001s !important;animation-iteration-count:1 !important;transition-duration:.001s !important;scroll-behavior:auto !important}
+  .safelight{animation:none}
+}
+body.reduced *,body.reduced *::before,body.reduced *::after{animation:none !important;transition:none !important}
+</style>
+</head>
+<body>
+<div id="loader" role="status" aria-label="Loading simulation">
+  <div class="loader-card"><div class="safelight" aria-hidden="true"></div><p>Developing the darkroom…</p></div>
+</div>
+
+<div class="wrap">
+  <div class="banner" role="note">
+    <span class="tag">RESEARCH TOY</span>
+    <p><strong>Labelled simulation only — not secure messaging.</strong>
+    This page models rendezvous qualitatively in your browser. No real secret, no network, no messages leave this tab. Do not use it for real privacy.</p>
+  </div>
+
+  <header>
+    <h1>The <span class="glow">Darkroom</span> Protocol</h1>
+    <p class="lede">Two parties who already share a secret derive the same rotating dead-drop for each epoch —
+    <code>drop = H(secret, epoch)</code> — then leave and pick up <em>asynchronously</em>, never meeting and never
+    asking a directory who anyone is. An observer watches the drops and tries to link them. Switch the policy to a
+    central directory and watch how much easier that linking becomes — and what the darkroom pays for it in misses.</p>
+  </header>
+
+  <section class="controls" aria-label="Simulation controls">
+    <fieldset class="field">
+      <legend>Policy</legend>
+      <div class="seg" role="group" aria-label="Policy">
+        <button type="button" id="pol-darkroom" aria-pressed="true">Darkroom drops</button>
+        <button type="button" id="pol-directory" aria-pressed="false">Central directory</button>
+      </div>
+    </fieldset>
+    <div class="field">
+      <label for="scenario">Scenario</label>
+      <select id="scenario">
+        <option value="calm" selected>Calm — steady rotation</option>
+        <option value="fast_rotation">Fast rotation — drops move quickly</option>
+        <option value="clock_skew">Clock skew — Bob's clock drifts</option>
+        <option value="sybil_flood">Sybil flood — spam tries to bury drops</option>
+        <option value="observer_watch">Observer watch — extra eyes on drops</option>
+        <option value="predictor">Predictor — leaked schedule fragment</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="speed">Speed</label>
+      <input id="speed" type="range" min="1" max="5" step="1" value="2" aria-describedby="speed-note">
+    </div>
+    <div class="spacer"></div>
+    <button type="button" class="btn primary" id="play" aria-pressed="true">Pause</button>
+    <button type="button" class="btn" id="step">Step one tick</button>
+    <button type="button" class="btn" id="reset">Reset</button>
+    <p class="kbd-hint" id="speed-note">Keyboard: <kbd>Space</kbd> play / pause · <kbd>→</kbd> step · <kbd>R</kbd> reset ·
+    <kbd>1</kbd> darkroom · <kbd>2</kbd> directory · <kbd>[</kbd> / <kbd>]</kbd> speed. All controls are reachable with <kbd>Tab</kbd>.</p>
+  </section>
+
+  <section class="stage-card" aria-label="Darkroom stage">
+    <div class="stage-head">
+      <h2 id="stage-title">Rotating dead-drops</h2>
+      <span class="epoch" id="epoch-readout">epoch zero · tick zero</span>
+    </div>
+    <p class="status" id="status" aria-live="polite">Warming the safelight…</p>
+    <div class="film" id="film" aria-hidden="true"></div>
+    <div class="room">
+      <div class="drops" id="drops" role="img" aria-label="Grid of dead-drop cubbies. The glowing cubby is this epoch's derived drop."></div>
+      <div class="side">
+        <div class="actor">
+          <h3><span class="avatar alice" aria-hidden="true">A</span> Alice — leaves</h3>
+          <p id="alice-note">Derives the drop from the shared secret and leaves a sealed note, then walks away.</p>
+        </div>
+        <div class="actor">
+          <h3><span class="avatar bob" aria-hidden="true">B</span> Bob — picks up later</h3>
+          <p id="bob-note">Arrives ticks later, derives the same drop, and collects — if rotation or skew hasn't moved it.</p>
+        </div>
+        <div class="actor observer">
+          <h3><span class="eye" aria-hidden="true">👁</span> Observer — tries to link</h3>
+          <p id="observer-note">Sees visits to drops, never contents. Guesses which visits belong to the same pair.</p>
+          <div class="meter" aria-hidden="true"><i id="link-meter"></i></div>
+          <p id="link-note" style="margin-top:6px">Link confidence: none yet.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="counters" aria-label="Counters, in words">
+    <div class="counter"><div class="k">Rendezvous completed</div><div class="v" id="c-done">zero</div><div class="note">Notes left and later collected.</div></div>
+    <div class="counter"><div class="k">Missed / expired</div><div class="v" id="c-missed">zero</div><div class="note">Rotation, skew or expiry beat the pickup.</div></div>
+    <div class="counter"><div class="k">Observer correct links</div><div class="v" id="c-links">zero</div><div class="note">Visits correctly tied to the same pair.</div></div>
+    <div class="counter"><div class="k">Spam delivered</div><div class="v" id="c-spam">zero</div><div class="note">Junk that reached a drop despite postage.</div></div>
+    <div class="counter"><div class="k">Drops visited</div><div class="v" id="c-visits">zero</div><div class="note">Total party visits across all cubbies.</div></div>
+    <div class="counter"><div class="k">Average latency</div><div class="v" id="c-latency">—</div><div class="note">Ticks between leaving and pickup, in words.</div></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card" aria-label="Event log">
+      <h2>What just happened</h2>
+      <ul class="log" id="log"></ul>
+    </section>
+    <section class="card" aria-label="How to read this">
+      <h2>How to read this — honestly</h2>
+      <ul>
+        <li><strong>Darkroom:</strong> the active drop rotates each epoch from the shared secret. The observer sees scattered visits, so linking is hard — but fast rotation and clock skew cause real misses.</li>
+        <li><strong>Directory:</strong> both parties ask one central place. Pickup almost always works, and the observer (or the directory itself) links them almost every time.</li>
+        <li><strong>Postage:</strong> in darkroom mode a small proof-of-work-style cost plus rate caps filter most Sybil spam. It is a speed bump, not a wall — some junk still lands.</li>
+        <li><strong>Predictor:</strong> leak a fragment of the schedule and the observer starts waiting at the right cubby. Rotation only helps while the secret stays secret.</li>
+        <li><strong>Bootstrap is unsolved here:</strong> Alice and Bob must already share a secret. Discovery, abuse at scale, and years of hardening are exactly why this is a research toy.</li>
+      </ul>
+      <p>This demo mirrors the core rules qualitatively; the measured numbers live in the repository benchmark, including the scenarios where the darkroom loses.</p>
+    </section>
+  </div>
+
+  <footer>
+    Darkroom Protocol · Slice C demo · zero external resources — everything on this page is inline and runs locally.
+    <span id="motion-note"></span>
+  </footer>
+</div>
+<noscript><p style="padding:16px">This labelled simulation needs JavaScript. It is a research toy, not secure messaging.</p></noscript>
+
+<script>
+"use strict";
+/* Darkroom Protocol — Slice C demo. Qualitative mirror of the core rules:
+   drop = H(secret, epoch); async leave/pickup with expiry; skew window;
+   postage + rate caps vs Sybil spam; observer link attempts; directory baseline. */
+var DROPS = 12;
+var SECRET = "shared-secret-demo-only";
+var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (reduced) document.body.classList.add("reduced");
+
+function $(id){ return document.getElementById(id); }
+
+/* seeded RNG so a reset replays the same story */
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+var rng = mulberry32(20261213);
+
+/* tiny FNV-1a hash standing in for HMAC-style derivation (model only) */
+function deriveDrop(epoch){
+  var s = SECRET + ":" + epoch, h = 2166136261;
+  for (var i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h,16777619); }
+  return (h>>>0) % DROPS;
+}
+
+/* counters in words */
+var ONES=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+var TENS=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+function words(n){
+  n = Math.round(n);
+  if (n < 20) return ONES[n];
+  if (n < 100) return TENS[Math.floor(n/10)] + (n%10 ? "-" + ONES[n%10] : "");
+  if (n < 1000) return ONES[Math.floor(n/100)] + " hundred" + (n%100 ? " " + words(n%100) : "");
+  return words(Math.floor(n/1000)) + " thousand" + (n%1000 ? " " + words(n%1000) : "");
+}
+function ticksWord(n){ return words(n) + (Math.round(n)===1 ? " tick" : " ticks"); }
+
+var SCEN = {
+  calm:           { period:8, skew:0,    spam:0.04, watch:2, predict:0,    label:"Calm" },
+  fast_rotation:  { period:3, skew:0,    spam:0.04, watch:2, predict:0,    label:"Fast rotation" },
+  clock_skew:     { period:8, skew:0.55, spam:0.04, watch:2, predict:0,    label:"Clock skew" },
+  sybil_flood:    { period:8, skew:0,    spam:0.85, watch:2, predict:0,    label:"Sybil flood" },
+  observer_watch: { period:8, skew:0,    spam:0.04, watch:6, predict:0,    label:"Observer watch" },
+  predictor:      { period:8, skew:0,    spam:0.04, watch:3, predict:0.75, label:"Predictor" }
+};
+
+var state;
+function freshState(){
+  return {
+    policy:"darkroom", scenario:"calm", tick:0, playing:!reduced,
+    pending:null,            // {drop, epoch, leftTick, expiresTick}
+    aliceAt:-1, bobAt:-1, spamAt:{}, watched:{},
+    done:0, missed:0, links:0, linkTries:0, spamDelivered:0, visits:0,
+    latencyTotal:0, phase:"leave", phaseTick:0
+  };
+}
+state = freshState();
+
+/* build stage */
+var dropsEl = $("drops"), dropEls = [];
+for (var i=0;i<DROPS;i++){
+  var d = document.createElement("div");
+  d.className = "drop";
+  d.innerHTML = '<span class="id">DROP ' + String(i+1).padStart(2,"0") + '</span>' +
+    '<span class="who"></span><span class="env" hidden>✉️</span>' +
+    '<span class="label"></span><span class="slot"></span>';
+  dropsEl.appendChild(d); dropEls.push(d);
+}
+var filmEl = $("film"), filmEls = [];
+for (var f=0;f<24;f++){ var fi=document.createElement("i"); filmEl.appendChild(fi); filmEls.push(fi); }
+
+function scen(){ return SCEN[state.scenario]; }
+function epoch(){ return Math.floor(state.tick / scen().period); }
+function activeDrop(){
+  if (state.policy === "directory") return 5; /* one central cubby everyone asks */
+  return deriveDrop(epoch());
+}
+function log(msg, kind){
+  var li = document.createElement("li");
+  if (kind) li.className = kind;
+  li.innerHTML = msg;
+  var list = $("log");
+  list.insertBefore(li, list.firstChild);
+  while (list.children.length > 14) list.removeChild(list.lastChild);
+}
+function setStatus(html){ $("status").innerHTML = html; }
+
+function render(){
+  var active = activeDrop(), ep = epoch();
+  $("epoch-readout").textContent = "epoch " + words(ep) + " · tick " + words(state.tick) +
+    " · " + scen().label.toLowerCase() + " · " + (state.policy==="directory" ? "central directory" : "darkroom drops");
+  $("stage-title").textContent = state.policy==="directory" ? "One directory everyone asks" : "Rotating dead-drops";
+  filmEls.forEach(function(el,idx){ el.classList.toggle("on", idx === (state.tick % filmEls.length)); });
+
+  dropEls.forEach(function(el,idx){
+    el.classList.toggle("active", idx===active && state.policy==="darkroom");
+    el.classList.toggle("directory-node", idx===active && state.policy==="directory");
+    el.classList.toggle("watched", !!state.watched[idx]);
+    var who = el.querySelector(".who"); who.innerHTML = "";
+    if (state.aliceAt===idx) who.innerHTML += '<span class="avatar alice" title="Alice">A</span>';
+    if (state.bobAt===idx)   who.innerHTML += '<span class="avatar bob" title="Bob">B</span>';
+    var env = el.querySelector(".env");
+    env.hidden = !(state.pending && state.pending.drop===idx);
+    el.querySelectorAll(".spam").forEach(function(s){ s.remove(); });
+    var nSpam = state.spamAt[idx]||0;
+    for (var s=0;s<Math.min(nSpam,4);s++){
+      var sp=document.createElement("span"); sp.className="spam"; sp.textContent="🗑";
+      sp.style.left = (14 + s*18) + "%"; el.appendChild(sp);
+    }
+    var label = el.querySelector(".label");
+    label.textContent = (idx===active)
+      ? (state.policy==="directory" ? "directory" : "this epoch")
+      : (state.pending && state.pending.drop===idx ? "note waiting" : "");
+    var sign = el.querySelector(".directory-sign");
+    if (state.policy==="directory" && idx===active && !sign){
+      sign=document.createElement("span"); sign.className="directory-sign"; sign.textContent="Directory"; el.appendChild(sign);
+    } else if (sign && !(state.policy==="directory" && idx===active)) sign.remove();
+  });
+
+  $("c-done").textContent = words(state.done);
+  $("c-missed").textContent = words(state.missed);
+  $("c-links").textContent = words(state.links) + (state.linkTries ? " of " + words(state.linkTries) + " guesses" : "");
+  $("c-spam").textContent = words(state.spamDelivered);
+  $("c-visits").textContent = words(state.visits);
+  $("c-latency").textContent = state.done ? ticksWord(state.latencyTotal/state.done) : "—";
+  var conf = state.linkTries ? Math.round(100*state.links/state.linkTries) : 0;
+  $("link-meter").style.width = conf + "%";
+  $("link-note").textContent = state.linkTries
+    ? "Link confidence: " + words(conf) + " percent of guesses correct."
+    : "Link confidence: none yet.";
+}
+
+/* observer: directory = trivial link; darkroom = guess among watched drops,
+   predictor leak and extra watching raise the odds. */
+function observerGuess(wasPickup){
+  state.linkTries++;
+  var p;
+  if (state.policy==="directory") p = 0.97;
+  else {
+    p = 0.16 + 0.05*scen().watch + 0.55*scen().predict;
+    if (state.scenario==="fast_rotation") p -= 0.06; /* rotation helps a little */
+    p = Math.max(0.05, Math.min(0.92, p));
+  }
+  if (rng() < p){
+    state.links++;
+    log("<b>Observer linked</b> the " + (wasPickup?"pickup":"leave") + " to the same pair" +
+        (state.policy==="directory" ? " — the directory told the story." :
+         scen().predict ? " — the leaked fragment put them at the right cubby." : "."), "bad");
+    return true;
+  }
+  log("Observer guessed and <b>missed</b> — scattered visits are hard to tie together.", "good");
+  return false;
+}
+
+function doSpam(){
+  if (rng() > scen().spam) return;
+  var target = Math.floor(rng()*DROPS);
+  /* postage + rate caps in darkroom mode filter most of it */
+  var filtered = state.policy==="darkroom" ? 0.82 : 0.25;
+  if (rng() < filtered){
+    if (state.scenario==="sybil_flood" && rng()<0.4)
+      log("Sybil junk hit drop " + words(target+1) + " and was <b>turned away</b> — no postage paid.", "warn");
+    return;
+  }
+  state.spamAt[target] = (state.spamAt[target]||0)+1;
+  state.spamDelivered++;
+  log("Spam <b>landed</b> in drop " + words(target+1) + " despite the defences. Postage is a speed bump, not a wall.", "warn");
+}
+
+function pickWatched(){
+  state.watched = {};
+  var active = activeDrop();
+  if (state.policy==="directory"){ state.watched[active]=true; return; }
+  if (scen().predict && rng() < scen().predict) state.watched[active]=true;
+  var n = scen().watch;
+  while (Object.keys(state.watched).length < n) state.watched[Math.floor(rng()*DROPS)] = true;
+}
+
+function step(){
+  state.tick++; state.phaseTick++;
+  state.aliceAt = -1; state.bobAt = -1;
+  pickWatched();
+  doSpam();
+
+  /* expiry: a note left too long is swept away */
+  if (state.pending && state.tick > state.pending.expiresTick){
+    state.missed++;
+    log("<b>Expired.</b> The note in drop " + words(state.pending.drop+1) + " was swept before Bob arrived.", "bad");
+    setStatus("<strong>Missed.</strong> The note expired before pickup — async has a shelf life.");
+    state.pending = null; state.phase = "leave"; state.phaseTick = 0;
+    render(); return;
+  }
+
+  if (state.phase === "leave" && !state.pending){
+    var drop = activeDrop();
+    state.aliceAt = drop; state.visits++;
+    var ttl = state.policy==="directory" ? 40 : scen().period*2 + 4;
+    state.pending = { drop:drop, epoch:epoch(), leftTick:state.tick, expiresTick:state.tick+ttl };
+    setStatus(state.policy==="directory"
+      ? "<strong>Alice asks the directory</strong> and leaves her note at the one known place."
+      : "<strong>Alice leaves</strong> a sealed note in drop " + words(drop+1) + " — derived from the secret, epoch " + words(epoch()) + ". Then she walks away.");
+    log("<b>Alice left</b> a note in drop " + words(drop+1) + " (epoch " + words(epoch()) + "). No meeting, no names.");
+    observerGuess(false);
+    state.phase = "wait"; state.phaseTick = 0;
+  } else if (state.phase === "wait"){
+    var waitFor = 2 + Math.floor(rng()*3); /* Bob arrives ticks later: async */
+    if (state.phaseTick >= waitFor) { state.phase = "pickup"; state.phaseTick = 0; }
+    else setStatus("<strong>Waiting.</strong> The note sits in the dark. Bob hasn't arrived yet — that gap is the point, and the risk.");
+  } else if (state.phase === "pickup" && state.pending){
+    /* Bob derives from his clock: skew can put him one epoch off */
+    var bobEpoch = epoch();
+    var skewed = state.policy==="darkroom" && rng() < scen().skew;
+    if (skewed) bobEpoch += (rng()<0.5 ? -1 : 1);
+    var bobDrop = state.policy==="directory" ? activeDrop() : deriveDrop(bobEpoch);
+    /* skew tolerance window: neighbouring epoch drops are also checked */
+    var windowDrops = [bobDrop];
+    if (state.policy==="darkroom") windowDrops.push(deriveDrop(bobEpoch-1), deriveDrop(bobEpoch+1));
+    state.bobAt = bobDrop; state.visits++;
+    if (windowDrops.indexOf(state.pending.drop) !== -1){
+      var latency = state.tick - state.pending.leftTick;
+      state.done++; state.latencyTotal += latency;
+      setStatus("<strong>Bob collects</strong> from drop " + words(state.pending.drop+1) + " after " + ticksWord(latency) + ". They never met.");
+      log("<b>Bob picked up</b> after " + ticksWord(latency) + (skewed ? " — the skew window saved him." : ".") , "good");
+      state.spamAt[state.pending.drop] = 0;
+      state.pending = null;
+      observerGuess(true);
+      state.phase = "leave"; state.phaseTick = 0;
+    } else {
+      state.missed++;
+      setStatus("<strong>Bob found nothing.</strong> " + (skewed
+        ? "His clock put him in the wrong epoch, outside the tolerance window."
+        : "Rotation moved the drop before he arrived."));
+      log("<b>Missed rendezvous.</b> Bob checked drop " + words(bobDrop+1) + "; the note waits in drop " + words(state.pending.drop+1) + ".", "bad");
+      observerGuess(true);
+      /* note stays until expiry; Bob will retry next cycle */
+      state.phase = "wait"; state.phaseTick = 0;
+    }
+  }
+  render();
+}
+
+/* controls */
+var timer = null;
+function intervalMs(){ return [0,1400,950,650,420,260][Number($("speed").value)] || 950; }
+function syncPlay(){
+  $("play").textContent = state.playing ? "Pause" : "Play";
+  $("play").setAttribute("aria-pressed", String(state.playing));
+  if (timer) { clearInterval(timer); timer = null; }
+  if (state.playing) timer = setInterval(step, intervalMs());
+}
+function setPolicy(p){
+  state.policy = p;
+  $("pol-darkroom").setAttribute("aria-pressed", String(p==="darkroom"));
+  $("pol-directory").setAttribute("aria-pressed", String(p==="directory"));
+  log(p==="directory"
+    ? "Policy: <b>central directory</b>. Reliable — and everyone, including the observer, knows where to look."
+    : "Policy: <b>darkroom drops</b>. Rotating, secret-derived, nobody to ask.", "warn");
+  render();
+}
+function reset(keepPolicyScenario){
+  var policy = state.policy, scenario = state.scenario, playing = state.playing;
+  state = freshState();
+  if (keepPolicyScenario){ state.policy = policy; state.scenario = scenario; state.playing = playing; }
+  rng = mulberry32(20261213);
+  $("log").innerHTML = "";
+  setPolicy(state.policy);
+  $("scenario").value = state.scenario;
+  setStatus("<strong>Ready.</strong> " + (reduced
+    ? "Reduced motion is on, so the simulation waits for you — press Step or Play."
+    : "Alice will leave the first note in a moment."));
+  log("Darkroom reset. Same seed, same story — change the policy or scenario and compare honestly.");
+  render(); syncPlay();
+}
+
+$("play").addEventListener("click", function(){ state.playing = !state.playing; syncPlay(); });
+$("step").addEventListener("click", function(){ state.playing = false; syncPlay(); step(); });
+$("reset").addEventListener("click", function(){ reset(true); });
+$("pol-darkroom").addEventListener("click", function(){ setPolicy("darkroom"); });
+$("pol-directory").addEventListener("click", function(){ setPolicy("directory"); });
+$("scenario").addEventListener("change", function(e){
+  state.scenario = e.target.value;
+  log("Scenario: <b>" + scen().label + "</b>.");
+  render();
+});
+$("speed").addEventListener("input", syncPlay);
+
+document.addEventListener("keydown", function(e){
+  var tag = (e.target && e.target.tagName) || "";
+  if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+  if (e.code === "Space" && tag !== "BUTTON"){ e.preventDefault(); state.playing = !state.playing; syncPlay(); }
+  else if (e.key === "ArrowRight"){ state.playing = false; syncPlay(); step(); }
+  else if (e.key === "r" || e.key === "R") reset(true);
+  else if (e.key === "1") setPolicy("darkroom");
+  else if (e.key === "2") setPolicy("directory");
+  else if (e.key === "[" || e.key === "]"){
+    var s = $("speed");
+    s.value = String(Math.max(1, Math.min(5, Number(s.value) + (e.key==="]"?1:-1))));
+    syncPlay();
+  }
+});
+
+$("motion-note").textContent = reduced
+  ? "Prefers-reduced-motion detected: animation is off and the simulation starts paused."
+  : "Respects prefers-reduced-motion; keyboard controls are listed above.";
+
+/* boot: show the loading state briefly, then reveal */
+render();
+window.addEventListener("load", function(){
+  setTimeout(function(){
+    $("loader").classList.add("done");
+    reset(true);
+  }, reduced ? 60 : 420);
+});
+</script>
+</body>
+</html>

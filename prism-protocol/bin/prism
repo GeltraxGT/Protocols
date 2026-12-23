@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Prism Protocol command line interface.
+
+RESEARCH TOY — do not use in production.
+
+Usage: prism demo|bench|sim
+
+  demo   Split a message into 5 shares (k=3), reconstruct from 3,
+         and show that 2 shares (k-1) fail to reconstruct.
+  bench  Run bench/bench.py (all policies x scenarios, seeds 42..46
+         averaged, writes bench/results.json).
+  sim    Print the policy x scenario simulation table (seed 42).
+
+Exit codes: 0 success, 2 prism core missing/unimportable (nothing is
+fabricated in that case), 1 usage error or other failure.
+"""
+import os
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+USAGE = "usage: prism demo|bench|sim"
+
+
+def load_core():
+    import prism  # noqa: F401
+    from prism import (POLICIES, SCENARIOS, combine_message,
+                       run_simulation, split_message)
+
+    return POLICIES, SCENARIOS, combine_message, run_simulation, split_message
+
+
+def core_missing(exc):
+    print(
+        "error: prism core is not importable (%s: %s). "
+        "The core (Slice A, prism/ package) must be present; "
+        "refusing to fabricate output." % (type(exc).__name__, exc),
+        file=sys.stderr,
+    )
+    return 2
+
+
+def cmd_demo():
+    try:
+        _, _, combine_message, _, split_message = load_core()
+    except Exception as exc:
+        return core_missing(exc)
+
+    message = b"meet at the prism, bring three shares"
+    k, n = 3, 5
+    print("Prism demo (RESEARCH TOY — do not use in production)")
+    print("message (%d bytes): %r" % (len(message), message.decode()))
+    shares = split_message(message, k, n)
+    print("split into %d shares, threshold k=%d (any %d reconstruct, "
+          "%d reveal nothing about the content):" % (n, k, k, k - 1))
+    for share in shares:
+        print("  share index=%d threshold=%d bytes=%d data=%s..."
+              % (share.index, share.threshold, len(share.data),
+                 share.data[:12].hex()))
+
+    recovered = combine_message(shares[:k])
+    print("reconstructed from %d shares: %r"
+          % (k, recovered.decode("utf-8", "replace")))
+    if recovered != message:
+        print("error: round-trip mismatch", file=sys.stderr)
+        return 1
+    print("round-trip OK")
+
+    try:
+        combine_message(shares[: k - 1])
+    except ValueError as exc:
+        print("k-1 = %d shares correctly failed to reconstruct: %s"
+              % (k - 1, exc))
+    else:
+        print("error: k-1 shares reconstructed; threshold is broken",
+              file=sys.stderr)
+        return 1
+    return 0
+
+
+def cmd_sim():
+    try:
+        policies, scenarios, _, run_simulation, _ = load_core()
+    except Exception as exc:
+        return core_missing(exc)
+
+    print("Prism simulation (RESEARCH TOY) — seed 42, 400 trials, "
+          "200-byte message (bucket 256)")
+    print("%-12s %-18s %8s %10s %8s %8s %9s %6s %6s"
+          % ("policy", "scenario", "recon", "compromise", "overhead",
+             "latency", "metadata", "sent", "needed"))
+    for policy in policies:
+        for scenario in scenarios:
+            r = run_simulation(policy, scenario, trials=400, seed=42)
+            print("%-12s %-18s %8.3f %10.3f %8.2f %8.2f %9.3f %6d %6d"
+                  % (r["policy"], r["scenario"], r["reconstruction_rate"],
+                     r["compromise_rate"], r["overhead_ratio"],
+                     r["mean_latency_ticks"], r["metadata_exposure"],
+                     r["shares_sent"], r["shares_needed"]))
+    return 0
+
+
+def cmd_bench():
+    bench = os.path.join(ROOT, "bench", "bench.py")
+    if not os.path.isfile(bench):
+        print("error: bench/bench.py not found", file=sys.stderr)
+        return 1
+    proc = subprocess.run([sys.executable, bench])
+    return proc.returncode
+
+
+def main(argv):
+    if len(argv) != 2:
+        print(USAGE, file=sys.stderr)
+        return 1
+    cmd = argv[1]
+    if cmd in ("-h", "--help", "help"):
+        print(USAGE)
+        print(__doc__)
+        return 0
+    if cmd == "demo":
+        return cmd_demo()
+    if cmd == "sim":
+        return cmd_sim()
+    if cmd == "bench":
+        return cmd_bench()
+    print("error: unknown command %r" % cmd, file=sys.stderr)
+    print(USAGE, file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

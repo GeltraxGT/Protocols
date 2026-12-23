@@ -1,0 +1,411 @@
+{
+  "attack_scenarios": {
+    "downgrade_with_transcript_binding": {
+      "detected": 200,
+      "no_effect": 0,
+      "refused": 200,
+      "succeeded": 0,
+      "trials": 200
+    },
+    "downgrade_without_transcript_binding_ablation": {
+      "detected": 0,
+      "no_effect": 0,
+      "refused": 0,
+      "succeeded": 200,
+      "trials": 200
+    },
+    "epoch_skew": {
+      "negotiated": 82,
+      "refused_epoch_skew": 118,
+      "trials": 200
+    },
+    "suite_stripping_pq_required_floor": {
+      "detected": 0,
+      "no_effect": 0,
+      "refused": 200,
+      "succeeded": 0,
+      "trials": 200
+    }
+  },
+  "baseline_suite": "tls13-x25519",
+  "figures_source": "public known figures, modelled (not measured)",
+  "hndl_table": [
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 10.0,
+      "quantum_resistant": false,
+      "secrecy_years": 5,
+      "suite": "tls13-x25519"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 15.0,
+      "quantum_resistant": false,
+      "secrecy_years": 5,
+      "suite": "tls13-x25519"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 10.0,
+      "quantum_resistant": false,
+      "secrecy_years": 10,
+      "suite": "tls13-x25519"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 15.0,
+      "quantum_resistant": false,
+      "secrecy_years": 10,
+      "suite": "tls13-x25519"
+    },
+    {
+      "exposed": true,
+      "exposed_years_modelled": 15.0,
+      "quantum_arrival_years_from_recording_modelled": 10.0,
+      "quantum_resistant": false,
+      "secrecy_years": 25,
+      "suite": "tls13-x25519"
+    },
+    {
+      "exposed": true,
+      "exposed_years_modelled": 10.0,
+      "quantum_arrival_years_from_recording_modelled": 15.0,
+      "quantum_resistant": false,
+      "secrecy_years": 25,
+      "suite": "tls13-x25519"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 10.0,
+      "quantum_resistant": true,
+      "secrecy_years": 5,
+      "suite": "aegis-hybrid-768"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 15.0,
+      "quantum_resistant": true,
+      "secrecy_years": 5,
+      "suite": "aegis-hybrid-768"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 10.0,
+      "quantum_resistant": true,
+      "secrecy_years": 10,
+      "suite": "aegis-hybrid-768"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 15.0,
+      "quantum_resistant": true,
+      "secrecy_years": 10,
+      "suite": "aegis-hybrid-768"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 10.0,
+      "quantum_resistant": true,
+      "secrecy_years": 25,
+      "suite": "aegis-hybrid-768"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 15.0,
+      "quantum_resistant": true,
+      "secrecy_years": 25,
+      "suite": "aegis-hybrid-768"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 10.0,
+      "quantum_resistant": true,
+      "secrecy_years": 5,
+      "suite": "aegis-hybrid-1024"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 15.0,
+      "quantum_resistant": true,
+      "secrecy_years": 5,
+      "suite": "aegis-hybrid-1024"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 10.0,
+      "quantum_resistant": true,
+      "secrecy_years": 10,
+      "suite": "aegis-hybrid-1024"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 15.0,
+      "quantum_resistant": true,
+      "secrecy_years": 10,
+      "suite": "aegis-hybrid-1024"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 10.0,
+      "quantum_resistant": true,
+      "secrecy_years": 25,
+      "suite": "aegis-hybrid-1024"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 15.0,
+      "quantum_resistant": true,
+      "secrecy_years": 25,
+      "suite": "aegis-hybrid-1024"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 10.0,
+      "quantum_resistant": true,
+      "secrecy_years": 5,
+      "suite": "aegis-pq-only-768"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 15.0,
+      "quantum_resistant": true,
+      "secrecy_years": 5,
+      "suite": "aegis-pq-only-768"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 10.0,
+      "quantum_resistant": true,
+      "secrecy_years": 10,
+      "suite": "aegis-pq-only-768"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 15.0,
+      "quantum_resistant": true,
+      "secrecy_years": 10,
+      "suite": "aegis-pq-only-768"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 10.0,
+      "quantum_resistant": true,
+      "secrecy_years": 25,
+      "suite": "aegis-pq-only-768"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 15.0,
+      "quantum_resistant": true,
+      "secrecy_years": 25,
+      "suite": "aegis-pq-only-768"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 10.0,
+      "quantum_resistant": false,
+      "secrecy_years": 5,
+      "suite": "aegis-legacy-rsa"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 15.0,
+      "quantum_resistant": false,
+      "secrecy_years": 5,
+      "suite": "aegis-legacy-rsa"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 10.0,
+      "quantum_resistant": false,
+      "secrecy_years": 10,
+      "suite": "aegis-legacy-rsa"
+    },
+    {
+      "exposed": false,
+      "exposed_years_modelled": 0.0,
+      "quantum_arrival_years_from_recording_modelled": 15.0,
+      "quantum_resistant": false,
+      "secrecy_years": 10,
+      "suite": "aegis-legacy-rsa"
+    },
+    {
+      "exposed": true,
+      "exposed_years_modelled": 15.0,
+      "quantum_arrival_years_from_recording_modelled": 10.0,
+      "quantum_resistant": false,
+      "secrecy_years": 25,
+      "suite": "aegis-legacy-rsa"
+    },
+    {
+      "exposed": true,
+      "exposed_years_modelled": 10.0,
+      "quantum_arrival_years_from_recording_modelled": 15.0,
+      "quantum_resistant": false,
+      "secrecy_years": 25,
+      "suite": "aegis-legacy-rsa"
+    }
+  ],
+  "honest_costs": [
+    "hybrid/PQ handshakes are far larger than the TLS 1.3 model (ML-KEM keyshares + ML-DSA signature/certificate bytes)",
+    "pq-only breaks interop with classical-only peers",
+    "epoch rotation refuses peers skewed beyond the overlap window",
+    "all figures modelled, not measurements of an implementation"
+  ],
+  "modelled_figures": true,
+  "research_toy": true,
+  "seed": 42,
+  "suites": {
+    "aegis-hybrid-1024": {
+      "aead": "AES-256-GCM",
+      "classical_kem": "X25519",
+      "client_bytes_modelled": 1600,
+      "client_keyshare_bytes_modelled": 1600,
+      "compute_cost_modelled": 3.6,
+      "flights": 2,
+      "handshake_bytes_modelled": 8461,
+      "handshake_bytes_ratio_vs_tls13_baseline": 52.8813,
+      "hybrid": true,
+      "latency_units_ratio_vs_tls13_baseline": 8.3498,
+      "modelled_latency_units": 9.2407,
+      "modelled_packets_1200b": 8,
+      "name": "aegis-hybrid-1024",
+      "pq_kem": "ML-KEM-1024",
+      "pq_only": false,
+      "public_key_bytes_modelled": 1952,
+      "quantum_resistant": true,
+      "security_level": "hybrid, ML-KEM-1024 category-5 class (modelled label)",
+      "server_bytes_modelled": 6861,
+      "server_keyshare_bytes_modelled": 1600,
+      "signature": "ML-DSA-65",
+      "signature_bytes_modelled": 3309,
+      "strength_rank": 90
+    },
+    "aegis-hybrid-768": {
+      "aead": "AES-256-GCM",
+      "classical_kem": "X25519",
+      "client_bytes_modelled": 1216,
+      "client_keyshare_bytes_modelled": 1216,
+      "compute_cost_modelled": 2.8,
+      "flights": 2,
+      "handshake_bytes_modelled": 7597,
+      "handshake_bytes_ratio_vs_tls13_baseline": 47.4813,
+      "hybrid": true,
+      "latency_units_ratio_vs_tls13_baseline": 7.1064,
+      "modelled_latency_units": 7.8647,
+      "modelled_packets_1200b": 7,
+      "name": "aegis-hybrid-768",
+      "pq_kem": "ML-KEM-768",
+      "pq_only": false,
+      "public_key_bytes_modelled": 1952,
+      "quantum_resistant": true,
+      "security_level": "hybrid, ML-KEM-768 category-3 class (modelled label)",
+      "server_bytes_modelled": 6381,
+      "server_keyshare_bytes_modelled": 1120,
+      "signature": "ML-DSA-65",
+      "signature_bytes_modelled": 3309,
+      "strength_rank": 80
+    },
+    "aegis-legacy-rsa": {
+      "aead": "AES-128-CBC (legacy model)",
+      "classical_kem": "RSA-2048 key transport (legacy model)",
+      "client_bytes_modelled": 256,
+      "client_keyshare_bytes_modelled": 256,
+      "compute_cost_modelled": 0.8,
+      "flights": 2,
+      "handshake_bytes_modelled": 806,
+      "handshake_bytes_ratio_vs_tls13_baseline": 5.0375,
+      "hybrid": false,
+      "latency_units_ratio_vs_tls13_baseline": 1.2084,
+      "modelled_latency_units": 1.3373,
+      "modelled_packets_1200b": 1,
+      "name": "aegis-legacy-rsa",
+      "pq_kem": null,
+      "pq_only": false,
+      "public_key_bytes_modelled": 294,
+      "quantum_resistant": false,
+      "security_level": "legacy/weak (modelled label)",
+      "server_bytes_modelled": 550,
+      "server_keyshare_bytes_modelled": 0,
+      "signature": "RSA PKCS#1 v1.5 (legacy model)",
+      "signature_bytes_modelled": 256,
+      "strength_rank": 20
+    },
+    "aegis-pq-only-768": {
+      "aead": "AES-256-GCM",
+      "classical_kem": null,
+      "client_bytes_modelled": 1184,
+      "client_keyshare_bytes_modelled": 1184,
+      "compute_cost_modelled": 2.4,
+      "flights": 2,
+      "handshake_bytes_modelled": 7533,
+      "handshake_bytes_ratio_vs_tls13_baseline": 47.0812,
+      "hybrid": false,
+      "latency_units_ratio_vs_tls13_baseline": 6.7064,
+      "modelled_latency_units": 7.422,
+      "modelled_packets_1200b": 7,
+      "name": "aegis-pq-only-768",
+      "pq_kem": "ML-KEM-768",
+      "pq_only": true,
+      "public_key_bytes_modelled": 1952,
+      "quantum_resistant": true,
+      "security_level": "PQ-only, ML-KEM-768 category-3 class (modelled label)",
+      "server_bytes_modelled": 6349,
+      "server_keyshare_bytes_modelled": 1088,
+      "signature": "ML-DSA-65",
+      "signature_bytes_modelled": 3309,
+      "strength_rank": 75
+    },
+    "tls13-x25519": {
+      "aead": "AES-128-GCM",
+      "classical_kem": "X25519",
+      "client_bytes_modelled": 32,
+      "client_keyshare_bytes_modelled": 32,
+      "compute_cost_modelled": 1.0,
+      "flights": 2,
+      "handshake_bytes_modelled": 160,
+      "handshake_bytes_ratio_vs_tls13_baseline": 1.0,
+      "hybrid": false,
+      "latency_units_ratio_vs_tls13_baseline": 1.0,
+      "modelled_latency_units": 1.1067,
+      "modelled_packets_1200b": 1,
+      "name": "tls13-x25519",
+      "pq_kem": null,
+      "pq_only": false,
+      "public_key_bytes_modelled": 32,
+      "quantum_resistant": false,
+      "security_level": "classical ~128-bit (modelled label)",
+      "server_bytes_modelled": 128,
+      "server_keyshare_bytes_modelled": 32,
+      "signature": "Ed25519",
+      "signature_bytes_modelled": 64,
+      "strength_rank": 50
+    }
+  },
+  "trials": 200
+}

@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Mirage Protocol CLI (Slice B).
+
+RESEARCH TOY — NOT A SECURITY PRODUCT. Nothing here protects anyone.
+A simulation of why plausible deniability largely fails in practice.
+No instructions to evade law.
+
+Usage:
+  bin/mirage demo [--scenario S] [--seed N] [--ticks N]
+  bin/mirage bench [--seed N] [--ticks N]
+  bin/mirage sim [--policy P] [--scenario S] [--seed N] [--ticks N]
+  bin/mirage --help
+
+Policies:  plain, deniable, deniable_mirage
+Scenarios: casual, coercion, forensic, long_term, metadata_rich
+
+Exit codes: 0 success, 2 refusal (mirage core missing — numbers are
+never fabricated), 1 usage/runtime error.
+"""
+import importlib.util
+import json
+import os
+import sys
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BANNER = "RESEARCH TOY — NOT A SECURITY PRODUCT. Nothing here protects anyone."
+USAGE = __doc__.strip()
+
+
+def _load_bench_module():
+    path = os.path.join(REPO_ROOT, "bench", "bench.py")
+    if not os.path.isfile(path):
+        raise RuntimeError(f"bench module not found at {path}")
+    spec = importlib.util.spec_from_file_location("mirage_bench", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _parse_options(argv, allowed):
+    """Manual parsing so usage errors exit 1 (argparse would exit 2,
+    which this CLI reserves for core-missing refusal)."""
+    opts = {"policy": "deniable", "scenario": "coercion",
+            "seed": 42, "ticks": 200}
+    i = 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg in ("-h", "--help"):
+            print(USAGE)
+            raise SystemExit(0)
+        if arg not in allowed:
+            print(f"error: unknown argument {arg!r}\n\n{USAGE}", file=sys.stderr)
+            raise SystemExit(1)
+        if i + 1 >= len(argv):
+            print(f"error: {arg} needs a value\n\n{USAGE}", file=sys.stderr)
+            raise SystemExit(1)
+        value = argv[i + 1]
+        i += 2
+        key = arg[2:]
+        if key in ("seed", "ticks"):
+            try:
+                opts[key] = int(value)
+            except ValueError:
+                print(f"error: {arg} must be an integer, got {value!r}",
+                      file=sys.stderr)
+                raise SystemExit(1)
+        else:
+            opts[key] = value
+    if opts["ticks"] <= 0:
+        print("error: --ticks must be positive", file=sys.stderr)
+        raise SystemExit(1)
+    return opts
+
+
+def _validate(bench, opts, check_policy=True):
+    if check_policy and opts["policy"] not in bench.POLICIES:
+        print(f"error: unknown policy {opts['policy']!r}; "
+              f"choose from {', '.join(bench.POLICIES)}", file=sys.stderr)
+        return False
+    if opts["scenario"] not in bench.SCENARIOS:
+        print(f"error: unknown scenario {opts['scenario']!r}; "
+              f"choose from {', '.join(bench.SCENARIOS)}", file=sys.stderr)
+        return False
+    return True
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if not argv or argv[0] in ("-h", "--help", "help"):
+        print(USAGE)
+        return 0 if argv else 1
+    command, rest = argv[0], argv[1:]
+    if command not in ("demo", "bench", "sim"):
+        print(f"error: unknown command {command!r}\n\n{USAGE}", file=sys.stderr)
+        return 1
+    print(BANNER)
+    try:
+        bench = _load_bench_module()
+    except Exception as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    try:
+        if command == "bench":
+            opts = _parse_options(rest, ("--seed", "--ticks"))
+            return bench.main(["--seed", str(opts["seed"]),
+                               "--ticks", str(opts["ticks"])],
+                              print_banner=False)
+        if command == "sim":
+            opts = _parse_options(
+                rest, ("--policy", "--scenario", "--seed", "--ticks"))
+            if not _validate(bench, opts):
+                return 1
+            run = bench.load_run_simulation()
+            metrics = bench.call_simulation(
+                run, opts["policy"], opts["scenario"],
+                opts["seed"], opts["ticks"])
+            print(json.dumps({
+                "banner": BANNER, "policy": opts["policy"],
+                "scenario": opts["scenario"], "seed": opts["seed"],
+                "ticks": opts["ticks"], "metrics": metrics,
+            }, indent=2, sort_keys=True))
+            return 0
+        # demo: all three policies, one scenario, identical seeded demand
+        opts = _parse_options(rest, ("--scenario", "--seed", "--ticks"))
+        if not _validate(bench, opts, check_policy=False):
+            return 1
+        run = bench.load_run_simulation()
+        print(f"demo: scenario={opts['scenario']} seed={opts['seed']} "
+              f"ticks={opts['ticks']} (identical seeded demand per policy)")
+        for policy in bench.POLICIES:
+            m = bench.call_simulation(
+                run, policy, opts["scenario"], opts["seed"], opts["ticks"])
+            print(f"{policy:>16} overhead={m.get('overhead_ratio', '?')} "
+                  f"believability={m.get('decoy_believability', '?')} "
+                  f"detection={m.get('detection_probability', '?')} "
+                  f"metadata_leak={m.get('metadata_leak', '?')} "
+                  f"maintenance={m.get('maintenance_cost', '?')} "
+                  f"usability={m.get('usability_cost', '?')}")
+        print("Read the losses honestly: see WHY_NOT_YET.md and "
+              "THREAT_MODEL.md. This toy protects no one.")
+        return 0
+    except bench.CoreMissing as exc:
+        print(f"refusing to fabricate numbers: {exc}", file=sys.stderr)
+        return 2
+    except SystemExit:
+        raise
+    except Exception as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aegis Protocol — negotiation shield demo (research toy)</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 960px;
+         padding: 1rem; line-height: 1.5; }
+  .banner { border: 3px solid currentColor; padding: .75rem 1rem; font-weight: 700; }
+  .sub { font-weight: 400; }
+  #loading { padding: 2rem 0; font-size: 1.1rem; }
+  fieldset { margin: 1rem 0; }
+  label { display: block; margin: .5rem 0; }
+  select, button, input { font: inherit; }
+  button { padding: .5rem 1rem; cursor: pointer; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+  .peers { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 640px) { .peers { grid-template-columns: 1fr; } }
+  .suite { margin: .4rem 0; }
+  .suite.chosen { outline: 2px solid currentColor; padding: .25rem; }
+  .suite.stripped { text-decoration: line-through; }
+  .meta { font-size: .9em; opacity: .85; }
+  .status { border: 2px solid currentColor; padding: .75rem 1rem; font-weight: 700; }
+  .wire { position: relative; height: 2.2rem; border-top: 2px dashed currentColor;
+          margin: 1rem 0 .25rem; }
+  .packet { position: absolute; top: .3rem; left: 0; border: 1px solid currentColor;
+            padding: .1rem .5rem; font-size: .85em; }
+  .packet.fly { animation: fly 1.6s ease-in-out forwards; }
+  @keyframes fly { from { left: 0; } to { left: calc(100% - 16rem); } }
+  .step-anim { opacity: 0; animation: appear .3s ease forwards; }
+  @keyframes appear { to { opacity: 1; } }
+  .bar-row { display: grid; grid-template-columns: 11rem 1fr; gap: .5rem;
+             align-items: center; margin: .35rem 0; }
+  .bar-track { border: 1px solid currentColor; height: 1rem; display: block; }
+  .bar-fill { display: block; height: 100%; background: currentColor; opacity: .55; }
+  .bar-row.chosen .bar-fill { opacity: 1; }
+  .bar-value { grid-column: 2; font-size: .9em; }
+  @media (prefers-reduced-motion: reduce) {
+    .packet.fly, .step-anim { animation: none; opacity: 1; }
+  }
+</style>
+</head>
+<body>
+<p class="banner">RESEARCH TOY — simulation only. Not cryptography. Do not use in production.<br>
+<span class="sub">Labelled in-browser simulation: no real keys, no real handshake, nothing
+leaves this page. Suite sizes are <em>modelled</em> from public known figures
+(X25519 32B; ML-KEM-768 ek 1184B / ct 1088B; ML-KEM-1024 ek 1568B / ct 1568B;
+ML-DSA-65 sig 3309B / pk 1952B; Ed25519 sig 64B / pk 32B), with the same
+accounting as the Python core (keyshares + signature + certificate public key,
+excluding record framing) so the bars match bench/results.json.</span></p>
+
+<h1>Aegis Protocol — suite negotiation shield</h1>
+<p>Watch a client and server negotiate a cipher suite. Arm the attacker to strip the
+strong suites from the ClientHello: with transcript binding and a policy floor the
+attack is <strong>detected and refused</strong>; switch binding off (ablation) and the
+same attack <strong>succeeds</strong> — counted openly, never hidden. Status is always
+given in words, never colour alone.</p>
+
+<p id="loading" role="status">Loading simulation…</p>
+
+<main id="app" hidden>
+  <fieldset>
+    <legend>Handshake controls (all keyboard operable)</legend>
+    <label>Policy
+      <select id="policy">
+        <option value="prefer_hybrid" selected>prefer_hybrid — hybrid suites, floor strength 3</option>
+        <option value="prefer_strongest">prefer_strongest — strongest available, floor strength 2</option>
+        <option value="pq_required">pq_required — post-quantum required, floor strength 3</option>
+        <option value="interop">interop — allow classical/legacy, floor strength 1</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="attacker">
+      Attacker: strip strong suites (strength &gt; 2) from the ClientHello</label>
+    <label><input type="checkbox" id="ablation">
+      Ablation: transcript binding + policy-floor enforcement OFF
+      (shows what the shield prevents — the same attack then succeeds)</label>
+    <label>Client epoch (suite rotation schedule)
+      <input type="range" id="client-epoch" min="0" max="5" step="1" value="0">
+      <output id="client-epoch-out"></output></label>
+    <label>Server epoch
+      <input type="range" id="server-epoch" min="0" max="5" step="1" value="0">
+      <output id="server-epoch-out"></output></label>
+    <label><input type="checkbox" id="reduce-motion">
+      Reduce motion (also honours your system prefers-reduced-motion setting)</label>
+    <p>
+      <button type="button" id="run">Run handshake</button>
+      <button type="button" id="reset">Reset counters</button>
+    </p>
+  </fieldset>
+
+  <p id="shield-state" role="status">Shield: not tested yet.</p>
+  <div class="wire" aria-hidden="true"><span class="packet still" id="packet">ClientHello</span></div>
+  <p aria-hidden="true">Client ⟶ (wire — attacker may edit here) ⟶ Server</p>
+
+  <div class="peers">
+    <section aria-labelledby="client-h">
+      <h2 id="client-h">Client offers</h2>
+      <ul id="client-suites"></ul>
+    </section>
+    <section aria-labelledby="server-h">
+      <h2 id="server-h">Server sees</h2>
+      <ul id="server-suites"></ul>
+    </section>
+  </div>
+
+  <h2>Outcome</h2>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+  <ol id="log"></ol>
+  <p id="counters"></p>
+
+  <h2>Modelled handshake bytes per suite</h2>
+  <p>Modelled figures, not measurements. Hybrid/post-quantum suites honestly cost
+  far more bytes than the classical baseline — that cost is the point of the bars.</p>
+  <div id="bars"></div>
+
+  <h2>How to read this</h2>
+  <ul>
+    <li><strong>Detected/refused</strong> means the shield worked: no weak connection was made.</li>
+    <li><strong>Downgrade succeeded (ablation)</strong> only happens with binding off —
+        it demonstrates the failure mode, it is not a feature.</li>
+    <li><strong>Epoch rotation</strong>: the preferred suite rotates on a schedule
+        (crypto-agility drill). Adjacent epochs still negotiate via the overlap
+        window; epochs more than one apart refuse.</li>
+  </ul>
+</main>
+
+<script src="aegis.js"></script>
+</body>
+</html>

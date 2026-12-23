@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prism Protocol — split-spectrum demo</title>
+<meta name="description" content="In-browser simulation of secret-sharing a message across channels: any k shares reconstruct, fewer than k reveal nothing.">
+<link rel="icon" href="data:,">
+<style>
+  :root{
+    --bg:#101417; --panel:#171c20; --panel-2:#1c2227; --line:#2b333a;
+    --ink:#ece7dc; --muted:#a8a294; --faint:#7d7a6f;
+    --amber:#d9a441; --good:#7fb069; --bad:#d96c4f; --warn:#d9a441;
+    --focus:#e8c476;
+  }
+  *{box-sizing:border-box}
+  html{color-scheme:dark}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:16px/1.55 ui-sans-system, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .skip{
+    position:absolute; left:-9999px; top:0; background:var(--panel-2);
+    color:var(--ink); padding:.6rem 1rem; z-index:10;
+  }
+  .skip:focus{left:0}
+  a{color:var(--amber)}
+  :focus-visible{outline:3px solid var(--focus); outline-offset:2px; border-radius:4px}
+  .wrap{max-width:1080px; margin:0 auto; padding:0 20px 56px}
+
+  .banner{
+    border-bottom:1px solid var(--line); background:#14181c;
+  }
+  .banner .wrap{padding-top:14px; padding-bottom:14px}
+  .banner p{margin:0; font-size:.92rem; color:var(--muted)}
+  .banner strong{color:var(--amber); letter-spacing:.08em}
+  .banner .tag{
+    display:inline-block; border:1px solid var(--amber); color:var(--amber);
+    padding:.08rem .5rem; border-radius:999px; font-size:.78rem;
+    letter-spacing:.1em; font-weight:700; margin-right:.6rem; vertical-align:1px;
+  }
+
+  header.hero{padding:38px 0 8px}
+  .eyebrow{
+    margin:0 0 10px; font-size:.8rem; letter-spacing:.22em;
+    text-transform:uppercase; color:var(--faint);
+  }
+  h1{
+    margin:0 0 12px; font-size:clamp(2rem,5vw,3.2rem); line-height:1.05;
+    font-weight:650; letter-spacing:-.01em;
+  }
+  h1 .thin{color:var(--muted); font-weight:400}
+  .lede{margin:0; max-width:44rem; color:var(--muted); font-size:1.06rem}
+  .lede strong{color:var(--ink); font-weight:600}
+
+  .bench{
+    margin-top:28px; background:var(--panel); border:1px solid var(--line);
+    border-radius:14px; overflow:hidden; position:relative;
+  }
+  .bench-head{
+    display:flex; flex-wrap:wrap; gap:8px 18px; align-items:baseline;
+    justify-content:space-between; padding:14px 18px 0;
+  }
+  .bench-head h2{margin:0; font-size:1rem; letter-spacing:.04em}
+  .bench-head p{margin:0; color:var(--faint); font-size:.88rem}
+  .stage{padding:6px 10px 0}
+  svg.scene{display:block; width:100%; height:auto}
+  .legend{
+    display:flex; flex-wrap:wrap; gap:6px 22px; padding:4px 18px 16px;
+    color:var(--muted); font-size:.88rem;
+  }
+  .legend span{display:inline-flex; align-items:center; gap:.45rem}
+  .swatch{width:22px; height:0; border-top:3px solid var(--ink); display:inline-block}
+  .swatch.dashed{border-top-style:dashed; border-top-color:var(--faint)}
+  .swatch.read{border-top-color:var(--warn)}
+  .loading{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    background:var(--panel); color:var(--muted); font-size:.95rem; letter-spacing:.04em;
+    z-index:2;
+  }
+  .loading[hidden]{display:none}
+
+  .grid{
+    display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:18px;
+  }
+  @media (max-width:820px){ .grid{grid-template-columns:1fr} }
+  .card{
+    background:var(--panel); border:1px solid var(--line);
+    border-radius:14px; padding:18px;
+  }
+  .card h2{margin:0 0 4px; font-size:1rem; letter-spacing:.04em}
+  .card .sub{margin:0 0 14px; color:var(--faint); font-size:.9rem}
+
+  .control{padding:12px 0; border-top:1px solid var(--line)}
+  .control:first-of-type{border-top:0; padding-top:2px}
+  .control-head{
+    display:flex; justify-content:space-between; align-items:baseline; gap:12px;
+  }
+  .control label{font-weight:600}
+  .control label .hint{display:block; font-weight:400; color:var(--faint); font-size:.86rem}
+  .control output{
+    font-variant-numeric:tabular-nums; font-size:1.35rem; font-weight:650;
+    min-width:2ch; text-align:right;
+  }
+  .control input[type="range"]{
+    width:100%; margin:10px 0 2px; accent-color:var(--amber); height:28px; cursor:pointer;
+  }
+  .scale{
+    display:flex; justify-content:space-between; color:var(--faint);
+    font-size:.78rem; font-variant-numeric:tabular-nums;
+  }
+  .presets{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+  button{
+    font:inherit; font-size:.9rem; color:var(--ink); background:var(--panel-2);
+    border:1px solid var(--line); border-radius:999px; padding:.42rem .9rem; cursor:pointer;
+  }
+  button:hover{border-color:var(--amber)}
+  button[aria-pressed="true"]{border-color:var(--amber); color:var(--amber)}
+
+  .counters{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  @media (max-width:520px){ .counters{grid-template-columns:1fr} }
+  .counter{
+    background:var(--panel-2); border:1px solid var(--line);
+    border-radius:10px; padding:14px;
+  }
+  .counter h3{
+    margin:0 0 8px; font-size:.78rem; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--faint); font-weight:600;
+  }
+  .counter .big{margin:0; font-size:1.28rem; font-weight:650; line-height:1.25}
+  .counter .detail{margin:6px 0 0; color:var(--muted); font-size:.92rem}
+  .pill{
+    display:inline-block; padding:.1rem .55rem; border-radius:999px;
+    border:1px solid currentColor; font-size:.8rem; font-weight:700;
+    letter-spacing:.08em; vertical-align:2px; margin-right:.45rem;
+  }
+  .is-good{color:var(--good)} .is-bad{color:var(--bad)} .is-warn{color:var(--warn)}
+  .verdict{
+    margin:14px 0 0; padding:13px 15px; border-left:3px solid var(--amber);
+    background:var(--panel-2); border-radius:0 10px 10px 0; color:var(--ink);
+  }
+
+  section.notes{margin-top:34px; max-width:46rem}
+  section.notes h2{font-size:1.25rem; margin:26px 0 8px}
+  section.notes p, section.notes li{color:var(--muted)}
+  section.notes strong{color:var(--ink)}
+  footer{
+    margin-top:44px; padding-top:18px; border-top:1px solid var(--line);
+    color:var(--faint); font-size:.9rem;
+  }
+  .mono{font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size:.92em}
+
+  @media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{
+      animation-duration:.001s !important; animation-iteration-count:1 !important;
+      transition-duration:.001s !important; scroll-behavior:auto !important;
+    }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#controls">Skip to controls</a>
+
+<div class="banner" role="note">
+  <div class="wrap">
+    <p><span class="tag">RESEARCH TOY</span>
+    <strong>Do not use in production.</strong>
+    This page is a labelled in-browser simulation — it models the idea, it does
+    not send a real message and it is not audited cryptography software.</p>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">Prism Protocol · split-spectrum communication</p>
+    <h1>One message, <span class="thin">split like light.</span></h1>
+    <p class="lede">A white beam enters the prism and leaves as coloured shares,
+    each travelling its own channel. The receiver needs any
+    <strong>k of the n shares</strong> to reconstruct the message. An attacker
+    who reads <strong>fewer than k shares learns nothing</strong> about it —
+    that is the Shamir secret-sharing core. Move the sliders and watch both
+    thresholds.</p>
+  </header>
+
+  <section class="bench" aria-labelledby="bench-title">
+    <div class="loading" id="loading" role="status">Loading simulation…</div>
+    <div class="bench-head">
+      <h2 id="bench-title">The optical bench</h2>
+      <p>Sender → prism → separate channels → receiver</p>
+    </div>
+    <div class="stage">
+      <svg class="scene" id="scene" viewBox="0 0 960 520" role="img"
+           aria-label="Diagram: a white beam from the sender enters a prism and splits into coloured shares, each travelling its own channel to the receiver."></svg>
+    </div>
+    <div class="legend" aria-label="How to read the diagram">
+      <span><i class="swatch"></i> solid line — share arrives</span>
+      <span><i class="swatch dashed"></i> dashed line + ✕ — channel dropped</span>
+      <span><i class="swatch read"></i> “READ” tag — attacker read this share</span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card" id="controls" aria-labelledby="controls-title">
+      <h2 id="controls-title">Controls</h2>
+      <p class="sub">Every control is a slider — tab to it and use the arrow keys.</p>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="k">Threshold k
+            <span class="hint">Shares needed to reconstruct</span></label>
+          <output id="k-value" for="k">3</output>
+        </div>
+        <input type="range" id="k" min="2" max="5" step="1" value="3"
+               aria-describedby="k-scale">
+        <div class="scale" id="k-scale"><span>2</span><span>5</span></div>
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="n">Shares n
+            <span class="hint">Channels the message is split across (at least k)</span></label>
+          <output id="n-value" for="n">5</output>
+        </div>
+        <input type="range" id="n" min="3" max="9" step="1" value="5"
+               aria-describedby="n-scale">
+        <div class="scale" id="n-scale"><span id="n-min-label">3</span><span>9</span></div>
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="dropped">Dropped channels
+            <span class="hint">Shares that never reach the receiver</span></label>
+          <output id="dropped-value" for="dropped">0</output>
+        </div>
+        <input type="range" id="dropped" min="0" max="5" step="1" value="0"
+               aria-describedby="dropped-scale">
+        <div class="scale" id="dropped-scale"><span>0</span><span id="dropped-max-label">5</span></div>
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="compromised">Compromised channels
+            <span class="hint">Shares the attacker reads (they may still arrive)</span></label>
+          <output id="compromised-value" for="compromised">0</output>
+        </div>
+        <input type="range" id="compromised" min="0" max="5" step="1" value="0"
+               aria-describedby="compromised-scale">
+        <div class="scale" id="compromised-scale"><span>0</span><span id="compromised-max-label">5</span></div>
+      </div>
+
+      <div class="presets" role="group" aria-label="Preset scenarios">
+        <button type="button" data-preset="clean">Clean run</button>
+        <button type="button" data-preset="lossy">Lossy channels</button>
+        <button type="button" data-preset="outage">Outage</button>
+        <button type="button" data-preset="watched">Attacker reads k−1</button>
+        <button type="button" data-preset="colluding">Colluding k</button>
+        <button type="button" id="motion-toggle" aria-pressed="false">Pause motion</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="counters-title">
+      <h2 id="counters-title">What happens, in words</h2>
+      <p class="sub">Status is always written out — never colour alone.</p>
+      <div class="counters">
+        <div class="counter">
+          <h3>Shares arrived</h3>
+          <p class="big" id="counter-arrived">—</p>
+          <p class="detail" id="counter-arrived-detail">—</p>
+        </div>
+        <div class="counter">
+          <h3>Receiver reconstructed?</h3>
+          <p class="big" id="counter-reconstructed">—</p>
+          <p class="detail" id="counter-reconstructed-detail">—</p>
+        </div>
+        <div class="counter">
+          <h3>Attacker shares</h3>
+          <p class="big" id="counter-attacker">—</p>
+          <p class="detail" id="counter-attacker-detail">—</p>
+        </div>
+        <div class="counter">
+          <h3>Attacker learns</h3>
+          <p class="big" id="counter-learns">—</p>
+          <p class="detail" id="counter-learns-detail">—</p>
+        </div>
+      </div>
+      <p class="verdict" id="verdict" aria-live="polite">Loading simulation…</p>
+    </section>
+  </div>
+
+  <section class="notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">How to read this</h2>
+    <p><strong>Availability.</strong> The receiver reconstructs as long as at
+    least k shares arrive, so the split tolerates up to
+    <span class="mono">n − k</span> dropped channels. Drop one more and the
+    message is gone — there is no partial message, reconstruction is
+    all-or-nothing.</p>
+    <p><strong>Confidentiality.</strong> Below k shares, the attacker’s shares
+    are consistent with every possible message: for the Shamir core that is
+    information-theoretic, not merely “hard to break”. At k shares the
+    attacker reconstructs exactly what the receiver does — colluding channels
+    are the hard limit of the design.</p>
+    <p><strong>The trade-off is the point.</strong> Raising k makes collusion
+    harder and loss more dangerous. Raising n buys loss tolerance at the cost
+    of more channels, more overhead, and more shares in the world to steal.</p>
+    <h2>What this simulation leaves out</h2>
+    <ul>
+      <li>Metadata: timing and routing can still leak who talked to whom,
+      even when share contents reveal nothing.</li>
+      <li>Share theft over time: shares collected across epochs add up unless
+      they are proactively refreshed (not modelled here).</li>
+      <li>Endpoints: a compromised sender or receiver defeats the split
+      entirely.</li>
+      <li>Real channel behaviour: loss and compromise here are counts you set,
+      not measured probabilities.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>Prism Protocol — a research toy exploring split-spectrum communication.
+    In-browser simulation only; no message leaves this page, and nothing here
+    should be relied on to protect real communication.</p>
+  </footer>
+</div>
+
+<noscript>
+  <div class="wrap"><p>This labelled in-browser simulation needs JavaScript to
+  move the shares. The idea in words: split a message into n shares so any k
+  reconstruct it and fewer than k reveal nothing.</p></div>
+</noscript>
+
+<script src="prism.js"></script>
+</body>
+</html>

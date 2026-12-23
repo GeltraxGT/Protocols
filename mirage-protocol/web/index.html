@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirage Protocol — research toy demo</title>
+<meta name="description" content="A simulation of decoy volumes, duress keys and believability decay — and why deniability largely fails in practice. Research toy, not a security product.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="loading" role="status" aria-live="polite">
+  <div class="loading-card">
+    <p class="loading-title">Seeding the identical trace…</p>
+    <p>Generating one hundred and eighty days of demand from seed forty-two, so every policy faces exactly the same days.</p>
+    <div class="loading-bar" aria-hidden="true"><span></span></div>
+  </div>
+</div>
+
+<header class="toy-banner" role="note">
+  <strong>RESEARCH TOY — NOT A SECURITY PRODUCT</strong>
+  <span>Nothing here protects anyone. A simulation of deniability properties and why they largely fail in practice.</span>
+</header>
+
+<main>
+  <div class="masthead">
+    <div>
+      <p class="kicker">Mirage Protocol · crazy slate 9 · slice C demo</p>
+      <h1>The decoy has to<br>live a whole life.</h1>
+      <p class="lede">Every container below decrypts to an innocent decoy under a duress key and the real
+      volume under the true key — in the model. Watch what time does to that story: believability decays
+      unless the decoy is actively maintained, metadata keeps talking, and cover traffic costs several
+      times the bytes. Losses are shown, not hidden.</p>
+    </div>
+    <aside class="honest-box" aria-label="Honest limits">
+      <h2>Honest limits, up front</h2>
+      <ul>
+        <li>The layering here is a toy model, <strong>not cryptography</strong>.</li>
+        <li>A decoy volume does not hide <strong>metadata</strong> — timing, sizes, contacts.</li>
+        <li>Behaviour gives decoys away: a volume nobody lives in looks staged.</li>
+        <li>Legal and social reality does not stop at a password prompt.</li>
+        <li>This page offers no evasion guidance and no protection claim.</li>
+      </ul>
+    </aside>
+  </div>
+
+  <section class="controls" aria-label="Simulation controls">
+    <fieldset>
+      <legend>Policy — same seeded trace</legend>
+      <div class="segmented" id="policy-group">
+        <label><input type="radio" name="policy" value="plain"><span>Plain E2E<br><small>baseline, no decoy</small></span></label>
+        <label><input type="radio" name="policy" value="deniable" checked><span>Deniable<br><small>decoy volume</small></span></label>
+        <label><input type="radio" name="policy" value="deniable_mirage"><span>Deniable + mirage<br><small>+ cover traffic</small></span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Scenario</legend>
+      <div class="segmented wrap" id="scenario-group">
+        <label><input type="radio" name="scenario" value="casual"><span>Casual</span></label>
+        <label><input type="radio" name="scenario" value="coercion"><span>Coercion</span></label>
+        <label><input type="radio" name="scenario" value="forensic"><span>Forensic</span></label>
+        <label><input type="radio" name="scenario" value="long_term" checked><span>Long term</span></label>
+        <label><input type="radio" name="scenario" value="metadata_rich"><span>Metadata-rich</span></label>
+      </div>
+      <p class="scenario-note" id="scenario-note"></p>
+    </fieldset>
+
+    <div class="toggles">
+      <label class="switch-row">
+        <input type="checkbox" id="maintain" checked>
+        <span><strong>Actively maintain the decoy</strong><small>Live in it: messages, photos, timestamps. Costs effort every week — and diligence fatigues.</small></span>
+      </label>
+      <label class="switch-row duress-row">
+        <input type="checkbox" id="duress">
+        <span><strong>Duress key entered</strong> <kbd>D</kbd><small>Reveal only what the duress key shows. The real layer is masked as ordinary free space — in the model.</small></span>
+      </label>
+    </div>
+
+    <div class="transport">
+      <button type="button" id="play" aria-pressed="false">▶ Play days</button>
+      <label class="scrub">
+        <span>Day <output id="day-out" for="day">180</output> of one hundred and eighty</span>
+        <input type="range" id="day" min="0" max="180" step="1" value="180" aria-label="Day of simulation">
+      </label>
+      <p class="keys">Keyboard: <kbd>←</kbd><kbd>→</kbd> scrub when the slider is focused · <kbd>P</kbd> play / pause · <kbd>D</kbd> duress key</p>
+    </div>
+  </section>
+
+  <section class="grid">
+    <article class="panel cross" aria-labelledby="cross-h">
+      <div class="panel-head">
+        <h2 id="cross-h">Container cross-section</h2>
+        <span class="badge" id="view-badge">Researcher view — both layers</span>
+      </div>
+      <div class="container-box" id="container-box">
+        <div class="layer layer-decoy" id="layer-decoy">
+          <div class="layer-tag">Decoy volume <span>duress key</span></div>
+          <ul class="files" id="decoy-files"></ul>
+          <p class="layer-note" id="decoy-note"></p>
+        </div>
+        <div class="layer layer-real" id="layer-real">
+          <div class="layer-tag">Real volume <span>true key</span></div>
+          <ul class="files" id="real-files"></ul>
+          <p class="layer-note" id="real-note"></p>
+        </div>
+        <div class="layer layer-cover" id="layer-cover" hidden>
+          <div class="layer-tag">Traffic mirage <span>cover traffic</span></div>
+          <p class="layer-note">Padding and dummy messages on a schedule, sent whether or not anything real
+          happened. It blurs timing — at several times the bytes, and it does nothing for a stale decoy.</p>
+          <div class="cover-dots" id="cover-dots" aria-hidden="true"></div>
+        </div>
+      </div>
+      <p class="caption" id="cross-caption"></p>
+    </article>
+
+    <article class="panel chart-panel" aria-labelledby="chart-h">
+      <div class="panel-head">
+        <h2 id="chart-h">Believability decays; detection accumulates</h2>
+        <span class="badge">seed forty-two · identical demand</span>
+      </div>
+      <svg id="chart" viewBox="0 0 640 320" role="img" aria-labelledby="chart-title chart-desc">
+        <title id="chart-title">Believability and detection probability over one hundred and eighty days</title>
+        <desc id="chart-desc"></desc>
+      </svg>
+      <div class="legend">
+        <span><i class="swatch believ"></i>Decoy believability</span>
+        <span><i class="swatch detect"></i>Detection probability</span>
+        <span><i class="swatch thresh"></i>Coin-flip line (one half)</span>
+      </div>
+      <p class="caption" id="chart-caption"></p>
+    </article>
+  </section>
+
+  <section aria-labelledby="counters-h">
+    <h2 id="counters-h" class="section-h">Counters, in words <span id="counters-when"></span></h2>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="panel verdict" aria-labelledby="verdict-h">
+    <h2 id="verdict-h">Verdict for this combination</h2>
+    <p id="verdict-text" aria-live="polite"></p>
+    <p class="caption">The in-browser simulation mirrors <code>CONTRACT.md</code>: identical seeded demand across
+    policies, believability that decays unless maintained, forensic detection rising with a stale decoy and
+    behavioural mismatch, and cover-traffic overhead. It is a model for discussion — the benchmark slice
+    publishes the measured numbers, including the losses.</p>
+  </section>
+
+  <footer>
+    <p><strong>RESEARCH TOY — NOT A SECURITY PRODUCT.</strong> Mirage Protocol models plausible-deniability
+    communication to study why it largely fails: metadata, behaviour, believability decay, and the sheer
+    upkeep of a second digital life. No external resources; everything on this page runs locally.</p>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

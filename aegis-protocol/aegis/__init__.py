@@ -1,0 +1,43 @@
+"""Aegis Protocol -- RESEARCH TOY, simulation only. Not cryptography."""
+
+from .core import (
+    DEFAULT_SCHEDULE,
+    POLICIES,
+    SUITES,
+    SUITE_NAMES,
+    DowngradeResult,
+    NegotiationResult,
+    Suite,
+    get_suite,
+    hndl_assessment,
+    hndl_risk,
+    negotiate,
+    negotiate_epochs,
+    offered_suites_for_epoch,
+    run_benchmark,
+    simulate_downgrade,
+    suite_for_epoch,
+    transcript_hash,
+    verify_transcript,
+)
+
+__all__ = [
+    "DEFAULT_SCHEDULE",
+    "POLICIES",
+    "SUITES",
+    "SUITE_NAMES",
+    "DowngradeResult",
+    "NegotiationResult",
+    "Suite",
+    "get_suite",
+    "hndl_assessment",
+    "hndl_risk",
+    "negotiate",
+    "negotiate_epochs",
+    "offered_suites_for_epoch",
+    "run_benchmark",
+    "simulate_downgrade",
+    "suite_for_epoch",
+    "transcript_hash",
+    "verify_transcript",
+]
