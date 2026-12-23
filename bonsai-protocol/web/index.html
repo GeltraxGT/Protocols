@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonsai Protocol — pruning as architecture (in-browser simulation)</title>
+<meta name="description" content="A bonsai kept small by deliberate pruning, wiring, repotting and seasons — simulated against unpruned growth and periodic rewrites on the same seeded trace.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 64 64'%3E%3Crect x='14' y='44' width='36' height='12' rx='3' fill='%239a5b3c'/%3E%3Cpath d='M32 46 C30 36 26 32 20 28 M32 46 C33 34 38 28 46 24 M32 46 L32 22' stroke='%236b4a2f' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cellipse cx='18' cy='24' rx='13' ry='7' fill='%232e6b3e'/%3E%3Cellipse cx='47' cy='20' rx='13' ry='7' fill='%233a7d4a'/%3E%3Cellipse cx='32' cy='13' rx='14' ry='7' fill='%23458a52'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#22301f; --muted:#5c6b57; --paper:#f4efe2; --card:#fffdf4;
+    --line:#d8cfb4; --accent:#2e6b3e; --accent-ink:#ffffff;
+    --copper:#b0703a; --warn:#8a5a13; --bad:#93392b; --focus:#1d5fb8;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{color-scheme:light}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font:16px/1.5 Georgia,"Iowan Old Style","Times New Roman",serif;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 18px 44px}
+  header h1{font-size:clamp(28px,4.5vw,42px);line-height:1.08;margin:6px 0 6px;font-weight:600;letter-spacing:.01em}
+  header p.lede{margin:0 0 4px;max-width:72ch;color:#3c4a38}
+  .honest{
+    display:inline-block;margin:10px 0 0;padding:6px 12px;border:1.5px dashed var(--copper);
+    border-radius:999px;background:#fbf3df;font-size:14px;font-weight:600;
+  }
+  .controls{
+    display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end;
+    margin:18px 0 14px;padding:14px 16px;background:var(--card);
+    border:1px solid var(--line);border-radius:var(--radius);
+  }
+  .group{display:flex;flex-direction:column;gap:6px}
+  .group .glabel{font:600 12px/1.2 system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .btnrow{display:flex;flex-wrap:wrap;gap:6px}
+  button{
+    font:600 14px/1.2 system-ui,sans-serif;color:var(--ink);
+    background:#f7f2df;border:1.5px solid #b9ab82;border-radius:999px;
+    padding:8px 14px;cursor:pointer;
+  }
+  button:hover{background:#efe5c8}
+  button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);min-width:104px}
+  button:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+  .seedbox{display:flex;align-items:center;gap:6px;font:14px system-ui,sans-serif}
+  .seedbox input{width:76px;font:14px system-ui,sans-serif;padding:7px 9px;border:1.5px solid #b9ab82;border-radius:8px;background:#fff}
+  .stage{display:grid;grid-template-columns:minmax(0,1fr) 318px;gap:16px;align-items:start}
+  @media (max-width:900px){.stage{grid-template-columns:1fr}}
+  .canvas-card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px}
+  canvas#tree{display:block;width:100%;height:auto;border-radius:9px;background:#e9ecd9}
+  #loading{
+    position:absolute;inset:10px;display:flex;align-items:center;justify-content:center;
+    background:rgba(244,239,226,.92);border-radius:9px;font-style:italic;color:var(--muted);
+    text-align:center;padding:20px;
+  }
+  #loading[hidden]{display:none}
+  .status{
+    margin:12px 2px 0;padding:10px 14px;border-left:5px solid var(--accent);
+    background:#eef3e2;border-radius:0 10px 10px 0;font-size:15.5px;min-height:48px;
+  }
+  .status strong{font-family:system-ui,sans-serif;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+  aside.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  aside.panel h2{font-size:17px;margin:2px 0 10px}
+  aside.panel h3{font-size:14px;margin:16px 0 6px;font-family:system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  dl.counters{margin:0;display:grid;grid-template-columns:1fr auto;gap:5px 14px;font-size:15px}
+  dl.counters dt{color:#3c4a38}
+  dl.counters dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+  .meter{height:12px;border:1.5px solid #b9ab82;border-radius:999px;overflow:hidden;background:#f1ead2;margin-top:4px}
+  .meter > div{height:100%;width:0%;background:repeating-linear-gradient(45deg,#7a5a36 0 7px,#966f42 7px 14px)}
+  .meter-label{font:13px system-ui,sans-serif;color:var(--muted);margin-top:3px}
+  table.compare{width:100%;border-collapse:collapse;font:13.5px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+  table.compare th,table.compare td{padding:5px 6px;text-align:right;border-bottom:1px solid #e6dec6}
+  table.compare th:first-child,table.compare td:first-child{text-align:left}
+  table.compare tr.current td{background:#eef3e2;font-weight:700}
+  canvas#spark{display:block;width:100%;height:auto;background:#fbf7e9;border:1px solid #e6dec6;border-radius:9px}
+  .legend{font:13px system-ui,sans-serif;color:#3c4a38;margin:6px 0 0;padding:0;list-style:none}
+  .legend li{margin:3px 0}
+  .swatch{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:8px}
+  section.notes{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  section.notes article{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px}
+  section.notes h2{font-size:18px;margin:2px 0 8px}
+  section.notes p,section.notes li{font-size:15px;color:#33402f}
+  section.notes ul{margin:6px 0;padding-left:20px}
+  kbd{font:600 12.5px system-ui,sans-serif;background:#efe8d0;border:1px solid #c9bb90;border-bottom-width:2.5px;border-radius:5px;padding:1px 6px}
+  footer{margin-top:26px;color:var(--muted);font-size:14px;max-width:78ch}
+  .loss{color:var(--bad);font-weight:700}
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;animation:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Bonsai Protocol</h1>
+    <p class="lede">Pruning as architecture. Feature pressure grows branches; the bonsai
+    policy prunes, wires, repots and rests to stay small and shaped. Compare it —
+    on the <em>same seeded trace of feature requests</em> — against accepting
+    everything (<strong>unpruned</strong>) and against growing wild then starting
+    over (<strong>rewrite</strong>). The bonsai is not free: watch the value it
+    prunes and rejects, counted in words beside the tree.</p>
+    <p class="honest">In-browser simulation — numbers measure the mechanism, not real trees or real systems.</p>
+  </header>
+
+  <div class="controls" aria-label="Simulation controls">
+    <div class="group">
+      <span class="glabel" id="policy-label">Policy</span>
+      <div class="btnrow" role="group" aria-labelledby="policy-label">
+        <button type="button" data-policy="bonsai" aria-pressed="true">Bonsai (prune &amp; wire)</button>
+        <button type="button" data-policy="unpruned" aria-pressed="false">Unpruned</button>
+        <button type="button" data-policy="rewrite" aria-pressed="false">Rewrite</button>
+      </div>
+    </div>
+    <div class="group">
+      <span class="glabel" id="scenario-label">Scenario</span>
+      <div class="btnrow" role="group" aria-labelledby="scenario-label">
+        <button type="button" data-scenario="steady_pressure" aria-pressed="true">Steady pressure</button>
+        <button type="button" data-scenario="feature_flood" aria-pressed="false">Feature flood</button>
+        <button type="button" data-scenario="shifting_taste" aria-pressed="false">Shifting taste</button>
+        <button type="button" data-scenario="maintenance_drought" aria-pressed="false">Maintenance drought</button>
+        <button type="button" data-scenario="legacy_debt" aria-pressed="false">Legacy debt</button>
+      </div>
+    </div>
+    <div class="group">
+      <span class="glabel">Run</span>
+      <div class="btnrow">
+        <button type="button" id="play" class="primary" aria-pressed="false">Play</button>
+        <button type="button" id="step">Step one tick</button>
+        <button type="button" id="reset">Reset</button>
+      </div>
+    </div>
+    <div class="group">
+      <span class="glabel">Seed (same trace for every policy)</span>
+      <div class="seedbox">
+        <label for="seed">Seed</label>
+        <input id="seed" type="number" value="42" min="1" max="999999" step="1">
+        <button type="button" id="apply-seed">Apply seed</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="canvas-card">
+      <canvas id="tree" width="960" height="640" role="img"
+        aria-label="A bonsai tree in a pot. Its size, shape, wiring, roots and season change as the simulation runs; the counters and status text beside it say the same thing in words."></canvas>
+      <div id="loading" role="status">Growing the first branches…</div>
+      <p class="status" id="status" aria-live="polite"><strong>Status</strong> — loading the simulation.</p>
+    </div>
+
+    <aside class="panel" aria-label="Counters in words">
+      <h2 id="counter-title">Counters — bonsai policy</h2>
+      <dl class="counters">
+        <dt>Tick</dt><dd id="c-tick">0 / 220</dd>
+        <dt>Season</dt><dd id="c-season">growth</dd>
+        <dt>Size (pot target)</dt><dd id="c-size">–</dd>
+        <dt>Branches alive</dt><dd id="c-branches">–</dd>
+        <dt>Health</dt><dd id="c-health">–</dd>
+        <dt>Delivered value</dt><dd id="c-delivered">–</dd>
+        <dt>Rejected value (never planted)</dt><dd id="c-rejected">–</dd>
+        <dt>Pruned value (cut away)</dt><dd id="c-pruned">–</dd>
+        <dt>Branches pruned</dt><dd id="c-pruned-count">–</dd>
+        <dt>Total cost</dt><dd id="c-cost">–</dd>
+        <dt>Incidents</dt><dd id="c-incidents">–</dd>
+        <dt>Repots / rewrites</dt><dd id="c-repots">–</dd>
+      </dl>
+
+      <h3>Root mass — how root-bound</h3>
+      <div class="meter" role="img" aria-label="Root-bound meter; the percentage is also written below it.">
+        <div id="root-meter"></div>
+      </div>
+      <p class="meter-label" id="root-label">Root-bound 0% — roots have room.</p>
+
+      <h3>All three policies, same trace, this tick</h3>
+      <table class="compare" id="compare">
+        <thead><tr><th>Policy</th><th>Size</th><th>Value</th><th>Cost</th><th>Health</th></tr></thead>
+        <tbody></tbody>
+      </table>
+
+      <h3>Size over time</h3>
+      <canvas id="spark" width="560" height="220" role="img"
+        aria-label="Line chart of tree size over time for the three policies. The table above gives the current numbers in words."></canvas>
+      <ul class="legend">
+        <li><span class="swatch" style="background:#2e6b3e"></span>Bonsai — pruned to the pot</li>
+        <li><span class="swatch" style="background:#93392b"></span>Unpruned — accepts everything</li>
+        <li><span class="swatch" style="background:#1d5fb8"></span>Rewrite — wild, then cut to a stump</li>
+        <li><span class="swatch" style="background:#b0703a"></span>Copper line on the tree — wiring that shapes growth</li>
+      </ul>
+    </aside>
+  </div>
+
+  <section class="notes">
+    <article>
+      <h2>What you are watching</h2>
+      <ul>
+        <li><strong>Feature pressure:</strong> new branches arrive every tick from the seeded trace. Switching policy replays the identical requests.</li>
+        <li><strong>Pruning:</strong> when the bonsai outgrows its pot, the lowest value-density branches are cut — they fall, and their lost value is counted, not hidden.</li>
+        <li><strong>Wiring:</strong> copper wire is paid for periodically; it holds branches in flat foliage pads and lowers incidents.</li>
+        <li><strong>Repotting:</strong> when roots bind (meter near full), the tree moves to a slightly larger pot — migration cost, a brief dip, roots reset.</li>
+        <li><strong>Seasons:</strong> growth ticks extend branches; rest ticks slow growth, recover health, and make pruning cheaper. The season is labelled on the tree and in the counters.</li>
+        <li><strong>Root pruning:</strong> accumulated dependency mass is cut back on a schedule, at a small health dip.</li>
+      </ul>
+    </article>
+    <article>
+      <h2>Honest losses</h2>
+      <p>The bonsai pays for its shape. In calm conditions its wiring and pruning
+      overhead can cost more than doing nothing. In a flood it
+      <span class="loss">rejects and prunes real value</span> to stay in the pot —
+      those counters only go up. Repotting costs money and a dip. The unpruned
+      tree delivers more raw value early, then pays superlinear maintenance as it
+      sprawls and sickens. The rewrite resets health and size, but throws away
+      delivered value and pays a large one-off cost. No policy wins everywhere;
+      change the scenario and seed and check.</p>
+    </article>
+    <article>
+      <h2>Keyboard &amp; motion</h2>
+      <p><kbd>Space</kbd> play / pause · <kbd>→</kbd> step one tick ·
+      <kbd>R</kbd> reset · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> bonsai /
+      unpruned / rewrite. Every button also works with Tab and Enter.</p>
+      <p>If your system asks for reduced motion, the simulation does not
+      auto-play and cut branches do not fall — state changes are shown
+      instantly, and the status text still narrates every cut, repot and
+      rewrite in words.</p>
+    </article>
+  </section>
+
+  <footer>
+    <p>Bonsai Protocol is a simulation toy from crazy slate 8. This page is
+    self-contained: no external fonts, images, scripts or trackers. The
+    benchmark in the repository measures the same mechanism in Python; this
+    in-browser simulation is a smaller, visual version of it, not the
+    benchmark itself.</p>
+  </footer>
+</div>
+<noscript><p style="padding:0 18px">This demo needs JavaScript: the simulation runs entirely in your browser. Nothing is sent anywhere.</p></noscript>
+
+<script>
+"use strict";
+/* Bonsai Protocol — in-browser simulation.
+   One seeded trace of feature requests is generated up front per
+   scenario+seed and replayed identically under every policy, so the
+   comparison is fair by construction. simulate() is a pure function of
+   (policy, scenario, seed, uptoTick): stepping, resetting and switching
+   policy can never drift from the trace. */
+
+var TICKS = 220;
+var POLICIES = ["bonsai", "unpruned", "rewrite"];
+
+var SCENARIOS = {
+  steady_pressure:    { label: "Steady pressure",    rate: 0.85, valueMean: 6, sizeMean: 5, obsolescence: 0.004, budget: 1.0,  initial: 5 },
+  feature_flood:      { label: "Feature flood",      rate: 2.3,  valueMean: 6, sizeMean: 5, obsolescence: 0.004, budget: 1.0,  initial: 5 },
+  shifting_taste:     { label: "Shifting taste",     rate: 1.35, valueMean: 7, sizeMean: 5, obsolescence: 0.020, budget: 1.0,  initial: 6 },
+  maintenance_drought:{ label: "Maintenance drought",rate: 1.1,  valueMean: 6, sizeMean: 5, obsolescence: 0.007, budget: 0.45, initial: 6 },
+  legacy_debt:        { label: "Legacy debt",        rate: 0.9,  valueMean: 5, sizeMean: 7, obsolescence: 0.010, budget: 0.8,  initial: 14 }
+};
+
+/* Deterministic PRNG (mulberry32). Same seed -> same trace, everywhere. */
+function mulberry32(seed) {
+  var a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    var t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hash01(n) { /* stable per-branch geometry from its id */
+  var x = Math.imul(n + 1, 2654435761) >>> 0;
+  x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13;
+  return (x >>> 0) / 4294967296;
+}
+
+/* The shared trace: arrivals per tick, generated once per scenario+seed. */
+var traceCache = {};
+function makeTrace(scenarioName, seed) {
+  var key = scenarioName + ":" + seed;
+  if (traceCache[key]) return traceCache[key];
+  var sc = SCENARIOS[scenarioName];
+  var rnd = mulberry32(seed * 1000003 + scenarioName.length * 9176);
+  var trace = [], id = 0;
+  for (var t = 0; t < TICKS; t++) {
+    var arrivals = [];
+    var expected = sc.rate;
+    var count = Math.floor(expected) + (rnd() < expected - Math.floor(expected) ? 1 : 0);
+    if (rnd() < 0.12) count += 1; /* occasional busy tick */
+    for (var i = 0; i < count; i++) {
+      var size = Math.max(0.8, sc.sizeMean * (0.22 + rnd() * 0.55));
+      var value = Math.max(0.4, sc.valueMean * (0.25 + rnd() * 1.1));
+      arrivals.push({ id: id++, size: size, value: value });
+    }
+    trace.push(arrivals);
+  }
+  traceCache[key] = trace;
+  return trace;
+}
+
+function seasonOf(tick) { return (tick % 24) < 16 ? "growth" : "rest"; }
+
+function simulate(policy, scenarioName, seed, upto) {
+  var sc = SCENARIOS[scenarioName];
+  var trace = makeTrace(scenarioName, seed);
+  var branches = [];
+  var nextInitial = 900000;
+  for (var k = 0; k < sc.initial; k++) {
+    branches.push({ id: nextInitial++, size: sc.sizeMean * 0.55, value: sc.valueMean * 0.8, age: 10 + k * 3, born: -10 - k });
+  }
+  var pot = 95;                 /* target size for the bonsai */
+  var rootBound = 0.25, health = 0.92, shape = policy === "bonsai" ? 0.55 : 0.25;
+  var delivered = 0, rejected = 0, prunedValue = 0, prunedCount = 0;
+  var cost = 0, incidents = 0, repots = 0, rewrites = 0, rootPrunes = 0;
+  var events = [];              /* events on the final simulated tick */
+  var history = [];             /* size per tick, for the chart */
+  var size = 0;
+  function totalSize() {
+    var s = 14; /* trunk */
+    for (var i = 0; i < branches.length; i++) s += branches[i].size;
+    return s;
+  }
+  size = totalSize();
+
+  for (var tick = 0; tick < upto; tick++) {
+    var last = tick === upto - 1;
+    if (last) events = [];
+    var season = seasonOf(tick);
+    var growthFactor = season === "growth" ? 1 : 0.35;
+
+    /* Ageing + obsolescence: yesterday's feature becomes dead wood.
+       Shifting taste makes old branches decay much faster. */
+    for (var b = 0; b < branches.length; b++) {
+      var br = branches[b];
+      br.age += 1;
+      var decay = sc.obsolescence * (scenarioName === "shifting_taste" && br.age > 45 ? 3.2 : 1);
+      br.value *= (1 - decay);
+      br.size *= 1 + 0.0016 * growthFactor; /* branches thicken slowly */
+    }
+
+    /* Arrivals from the shared trace. */
+    var arrivals = trace[tick];
+    for (var a = 0; a < arrivals.length; a++) {
+      var req = arrivals[a];
+      var density = req.value / req.size;
+      if (policy === "bonsai") {
+        var projected = totalSize() + req.size * growthFactor;
+        var worthIt = density > 2.1;
+        if (season === "rest" && !worthIt) {
+          rejected += req.value;
+          if (last) events.push({ type: "reject", value: req.value, why: "rest season — only high-value growth is planted" });
+          continue;
+        }
+        if (projected > pot * 1.22 && !worthIt) {
+          rejected += req.value;
+          if (last) events.push({ type: "reject", value: req.value, why: "pot is full and value density is low" });
+          continue;
+        }
+      }
+      branches.push({ id: req.id, size: req.size * (0.6 + 0.4 * growthFactor), value: req.value, age: 0, born: tick });
+      delivered += req.value;
+    }
+
+    size = totalSize();
+
+    if (policy === "bonsai") {
+      /* Wiring: paid upkeep that holds the shape. */
+      if (tick > 0 && tick % 12 === 0) {
+        var wireCost = 2.2 / sc.budget;
+        cost += wireCost; shape = Math.min(1, shape + 0.16);
+        if (last) events.push({ type: "wire", cost: wireCost });
+      } else {
+        shape = Math.max(0.35, shape - 0.004);
+      }
+      /* Pruning: over the pot, cut lowest value-density first. */
+      var guard = 0;
+      while (totalSize() > pot && branches.length > 3 && guard++ < 40) {
+        var worst = 0, worstDensity = Infinity;
+        for (var w = 0; w < branches.length; w++) {
+          var d = branches[w].value / branches[w].size;
+          if (d < worstDensity) { worstDensity = d; worst = w; }
+        }
+        var cut = branches.splice(worst, 1)[0];
+        var pruneCost = (season === "rest" ? 0.3 : 0.55) / sc.budget;
+        cost += pruneCost;
+        prunedValue += cut.value; prunedCount += 1; health -= 0.0012; /* pruning stress */
+        delivered = Math.max(0, delivered - cut.value * 0.35);
+        if (last) events.push({ type: "prune", branch: cut, value: cut.value, cost: pruneCost });
+      }
+      /* Roots bind as the tree fills the pot; repot to a larger one. */
+      rootBound = Math.min(1, rootBound + 0.010 + 0.012 * Math.max(0, totalSize() / pot - 0.75));
+      if (rootBound > 0.88) {
+        repots += 1; pot += 18; rootBound = 0.22;
+        cost += 14 / sc.budget; health = Math.max(0.3, health - 0.05);
+        if (last) events.push({ type: "repot", pot: pot });
+      }
+      /* Root pruning: cut dependency mass on a schedule. */
+      if (tick > 0 && tick % 48 === 0) {
+        rootPrunes += 1; rootBound = Math.max(0.1, rootBound - 0.18);
+        cost += 4 / sc.budget; health = Math.max(0.3, health - 0.03);
+        if (last) events.push({ type: "rootprune" });
+      }
+      /* Health: rest recovers; drought budget slows care. */
+      health += (season === "rest" ? 0.008 : 0.0005) * sc.budget - (1 - sc.budget) * 0.004;
+      health -= Math.max(0, totalSize() / pot - 1) * 0.02;
+      cost += 0.28 / sc.budget + totalSize() * 0.0022; /* steady care */
+    } else {
+      /* Unpruned & rewrite share wild growth. Maintenance is superlinear
+         in size; health decays as complexity outgrows care. */
+      rootBound = Math.min(1, rootBound + 0.004 + totalSize() * 0.000012);
+      shape = Math.max(0.05, shape - 0.003);
+      var over = Math.max(0, totalSize() - 120);
+      cost += (0.3 + totalSize() * 0.005 + over * over * 0.000018) / sc.budget;
+      health -= (0.0006 + over * 0.000006) / sc.budget;
+      if (season === "rest") health += 0.004 * sc.budget;
+
+      if (policy === "rewrite" && tick > 20 && (totalSize() > 270 || health < 0.35)) {
+        /* Big-bang rewrite: keep the best few branches, lose value, pay. */
+        branches.sort(function (x, y) { return (y.value / y.size) - (x.value / x.size); });
+        var kept = branches.slice(0, 4);
+        var lost = 0;
+        for (var L = 4; L < branches.length; L++) lost += branches[L].value;
+        branches = kept.map(function (br2) {
+          return { id: br2.id, size: br2.size * 0.55, value: br2.value * 0.7, age: 0, born: tick };
+        });
+        delivered = Math.max(0, delivered - lost * 0.55);
+        prunedValue += lost; prunedCount += Math.max(0, L - 4);
+        cost += 48 / sc.budget; rewrites += 1;
+        health = 0.94; rootBound = 0.2; shape = 0.3;
+        if (last) events.push({ type: "rewrite", lost: lost, count: rewrites });
+      }
+    }
+
+    /* Incidents scale with size and poor health/shape (deterministic). */
+    size = totalSize();
+    var risk = Math.max(0, (size - 90) / 4000) + Math.max(0, 0.75 - health) * 0.10 + (1 - shape) * 0.012;
+    if (hash01(tick * 31 + seed) < risk) {
+      incidents += 1; cost += 6; health = Math.max(0.15, health - 0.02);
+      if (last) events.push({ type: "incident" });
+    }
+    health = Math.max(0.08, Math.min(1, health));
+    history.push(size);
+  }
+
+  return {
+    policy: policy, scenario: scenarioName, seed: seed, tick: upto,
+    season: seasonOf(Math.max(0, upto - 1)),
+    size: totalSize(), pot: pot, branches: branches, health: health,
+    shape: shape, rootBound: rootBound, delivered: delivered,
+    rejected: rejected, prunedValue: prunedValue, prunedCount: prunedCount,
+    cost: cost, incidents: incidents, repots: repots, rewrites: rewrites,
+    rootPrunes: rootPrunes, events: events, history: history
+  };
+}
+</script>
+<script src="bonsai.js"></script>
+</body>
+</html>
