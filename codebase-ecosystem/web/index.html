@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codebase Ecosystem — in-browser simulation</title>
+<meta name="description" content="Modules as organisms: dead code starves, useful code spreads. An honest in-browser simulation.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Codebase Ecosystem</h1>
+  <p class="tagline">Modules as organisms. Useful code spreads; dead code starves.</p>
+  <p class="honest"><strong>In-browser simulation.</strong> This page runs a miniature
+  model of the core rules entirely in your browser. Fitness here is a model,
+  not a measured value of any real codebase, and no real code is read or deleted.</p>
+</header>
+
+<main>
+  <section class="stage" aria-label="Ecosystem canvas">
+    <div id="loading" class="loading" role="status">Loading ecosystem…</div>
+    <canvas id="ecosystem" width="960" height="560" tabindex="0" role="img"
+      aria-label="Canvas of module organisms. Radius shows module size, colour shows species, grey with a cross shows dead code. Use the readouts below for the same information in words."></canvas>
+    <p class="caption">Each organism is a module: <strong>radius = size (lines of code)</strong>,
+    <strong>colour = species</strong>, <strong>grey with a cross = dead code</strong>.
+    Everything the canvas shows is also stated in words in the readouts and legend.</p>
+  </section>
+
+  <section class="controls" aria-label="Simulation controls">
+    <button id="play-pause" type="button" aria-pressed="false">Play</button>
+    <button id="step" type="button">Step one generation</button>
+    <button id="reset" type="button">Reset</button>
+    <fieldset class="mode">
+      <legend>Management mode</legend>
+      <label><input type="radio" name="mode" id="mode-managed" value="managed" checked>
+        Managed (pruning + spreading)</label>
+      <label><input type="radio" name="mode" id="mode-static" value="static">
+        Static (dead code accumulates)</label>
+    </fieldset>
+    <p class="keys">Keyboard: <kbd>Space</kbd> play / pause, <kbd>S</kbd> step,
+    <kbd>R</kbd> reset, <kbd>M</kbd> switch managed / static. All controls are
+    also reachable with <kbd>Tab</kbd>.</p>
+  </section>
+
+  <section class="readouts" aria-label="Ecosystem readouts">
+    <h2>Readouts</h2>
+    <dl>
+      <div><dt>Generation</dt><dd id="readout-generation">0</dd></div>
+      <div><dt>Mode</dt><dd id="readout-mode">Managed — dead modules are pruned and fit modules reproduce</dd></div>
+      <div><dt>Population</dt><dd id="readout-population">—</dd></div>
+      <div><dt>Dead fraction</dt><dd id="readout-dead">—</dd></div>
+      <div><dt>Diversity (Shannon, over species)</dt><dd id="readout-diversity">—</dd></div>
+      <div><dt>Mean fitness</dt><dd id="readout-fitness">—</dd></div>
+      <div><dt>Total size</dt><dd id="readout-size">—</dd></div>
+      <div><dt>Modelled change cost</dt><dd id="readout-cost">—</dd></div>
+    </dl>
+    <p id="summary" class="summary" aria-live="polite">Loading ecosystem…</p>
+  </section>
+
+  <section class="legend" aria-label="Species legend">
+    <h2>Species legend (in words)</h2>
+    <ul id="legend-list"></ul>
+    <p>Dead modules are grey with a cross, whatever their species was. In managed
+    mode a dead module is pruned after two generations; in static mode it is
+    retained forever and keeps inflating total size and change cost.</p>
+  </section>
+
+  <section class="rules" aria-label="Rules of the simulation">
+    <h2>Rules, in miniature</h2>
+    <ul>
+      <li><strong>Fitness</strong> = usage × quality, scaled down by size. Dead code
+      (usage near zero) has fitness near zero.</li>
+      <li><strong>Energy and starvation:</strong> fit modules gain energy, unfit ones
+      lose it; at zero energy a module starves and dies.</li>
+      <li><strong>Reproduction and speciation:</strong> high-fitness modules spawn
+      mutated variants; a large mutation founds a new species, and a crowded species reproduces less, which keeps diversity alive.</li>
+      <li><strong>Cooperation:</strong> a module whose dependencies are alive and fit
+      gains extra energy.</li>
+      <li><strong>Carrying capacity:</strong> beyond the population cap, the
+      lowest-fitness modules are culled.</li>
+      <li><strong>Managed vs static:</strong> managed mode prunes the dead and lets
+      fit code spread; static mode does neither, so dead code accumulates and
+      sizes drift up.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>Codebase Ecosystem — a research simulation. The metaphor has bounds:
+  deleting “dead” code in reality needs proof it is unreachable, which this
+  model does not provide.</p>
+</footer>
+<script src="ecosystem.js"></script>
+</body>
+</html>

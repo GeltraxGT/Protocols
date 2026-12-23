@@ -1,0 +1,122 @@
+{
+  "engine": "real",
+  "generations": 60,
+  "managed": {
+    "mean_final": {
+      "change_cost": 3637.05302,
+      "dead_fraction": 0.0,
+      "diversity": 2.73986,
+      "population": 90.0
+    },
+    "per_seed": [
+      {
+        "final": {
+          "change_cost": 3704.299017,
+          "dead_fraction": 0.0,
+          "diversity": 2.853171,
+          "population": 90
+        },
+        "seed": 42
+      },
+      {
+        "final": {
+          "change_cost": 2666.718319,
+          "dead_fraction": 0.0,
+          "diversity": 2.798196,
+          "population": 90
+        },
+        "seed": 7
+      },
+      {
+        "final": {
+          "change_cost": 2974.689657,
+          "dead_fraction": 0.0,
+          "diversity": 2.880973,
+          "population": 90
+        },
+        "seed": 123
+      },
+      {
+        "final": {
+          "change_cost": 5019.37853,
+          "dead_fraction": 0.0,
+          "diversity": 2.690373,
+          "population": 90
+        },
+        "seed": 2024
+      },
+      {
+        "final": {
+          "change_cost": 3820.179575,
+          "dead_fraction": 0.0,
+          "diversity": 2.476585,
+          "population": 90
+        },
+        "seed": 31337
+      }
+    ]
+  },
+  "n": 60,
+  "seeds": [
+    42,
+    7,
+    123,
+    2024,
+    31337
+  ],
+  "static": {
+    "mean_final": {
+      "change_cost": 33540.031015,
+      "dead_fraction": 0.403333,
+      "diversity": 1.982409,
+      "population": 60.0
+    },
+    "per_seed": [
+      {
+        "final": {
+          "change_cost": 34362.486674,
+          "dead_fraction": 0.4,
+          "diversity": 1.989396,
+          "population": 60
+        },
+        "seed": 42
+      },
+      {
+        "final": {
+          "change_cost": 31886.383636,
+          "dead_fraction": 0.416667,
+          "diversity": 2.012792,
+          "population": 60
+        },
+        "seed": 7
+      },
+      {
+        "final": {
+          "change_cost": 33323.54718,
+          "dead_fraction": 0.416667,
+          "diversity": 1.905282,
+          "population": 60
+        },
+        "seed": 123
+      },
+      {
+        "final": {
+          "change_cost": 36149.435451,
+          "dead_fraction": 0.4,
+          "diversity": 1.958404,
+          "population": 60
+        },
+        "seed": 2024
+      },
+      {
+        "final": {
+          "change_cost": 31978.302134,
+          "dead_fraction": 0.383333,
+          "diversity": 2.04617,
+          "population": 60
+        },
+        "seed": 31337
+      }
+    ]
+  }
+}
