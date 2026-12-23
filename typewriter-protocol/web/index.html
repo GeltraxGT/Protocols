@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Typewriter Protocol — mechanical text entry, simulated</title>
+<meta name="description" content="Illustrative simulation of typebar jams, ribbon ink, carriage returns and keyboard layouts.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E⌨%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <p class="kicker">Typewriter Protocol · crazy slate 10 · Slice C</p>
+  <h1>The typebar is a shared bus,<br>and it jams.</h1>
+  <p class="lede">Every key swings a metal typebar to one common print point.
+  Strike two neighbouring bars too fast and they collide. Ink fades, the
+  carriage must be thrown back, capitals cost a shift. Layout decides which
+  letters sit next to each other in the basket — so layout decides which
+  digraphs are dangerous.</p>
+  <p class="sim-label"><strong>Simulation — illustrative.</strong>
+  This page mirrors the Python model qualitatively (slot adjacency, jam risk
+  rising as the inter-key interval shrinks, unjam / carriage / shift costs,
+  ribbon depletion). Numbers here are for intuition, not the benchmark;
+  see <code>SPEC.md</code> and <code>bench/results.json</code> in the repo
+  for measured results.</p>
+  <p class="sim-label history"><strong>QWERTY history is contested.</strong>
+  The popular story — QWERTY was designed to stop typebar jams by separating
+  common letter pairs — is one account among several. Telegraph-operator
+  familiarity and Remington marketing explanations also have documentary
+  support, and historians disagree on the weight of each. This demo shows
+  the mechanics the story is about; it does not settle the history.</p>
+</header>
+
+<main>
+  <section class="controls" aria-label="Simulation controls">
+    <label>Keyboard layout
+      <select id="layout">
+        <option value="qwerty" selected>QWERTY</option>
+        <option value="dvorak">Dvorak</option>
+        <option value="colemak">Colemak</option>
+        <option value="alphabetical">Alphabetical</option>
+      </select>
+    </label>
+    <label>Typing speed <span id="speedOut">55 wpm nominal</span>
+      <input id="speed" type="range" min="20" max="130" step="5" value="55"
+             aria-describedby="speedHint">
+    </label>
+    <span id="speedHint" class="hint">Faster = shorter inter-key interval = more jams on adjacent typebars.</span>
+    <div class="buttons">
+      <button id="play" type="button">▶ Type the sample text</button>
+      <button id="step" type="button">Step one character</button>
+      <button id="reset" type="button">Reset (seed 42)</button>
+    </div>
+    <label class="own">…or type your own text (each keystroke strikes a typebar)
+      <input id="own" type="text" autocomplete="off" spellcheck="false"
+             placeholder="click here and type — try fast adjacent letters">
+    </label>
+  </section>
+
+  <section class="machine" aria-label="Typewriter visualisation">
+    <div class="carriage-wrap">
+      <div class="carriage" id="carriage">
+        <div class="paper" id="paper" aria-label="Typed text on paper"></div>
+        <div class="platen" aria-hidden="true"></div>
+      </div>
+      <div class="print-point" aria-hidden="true" title="print point">▼ print point</div>
+    </div>
+
+    <div class="ribbon-row" aria-hidden="true">
+      <div class="spool" id="spoolL"><span></span></div>
+      <div class="ribbon" id="ribbon"></div>
+      <div class="spool" id="spoolR"><span></span></div>
+    </div>
+    <p class="ribbon-caption" id="ribbonCaption">Ribbon: fresh, ink 100%</p>
+
+    <svg id="basket" viewBox="0 0 640 190" role="img"
+         aria-label="Typebar basket: bars fan out from pivots and swing up to the common print point"></svg>
+
+    <div id="jamBanner" class="jam-banner" role="status" aria-live="polite" hidden></div>
+
+    <div id="keys" class="keys" aria-label="Keyboard keys for the selected layout"></div>
+  </section>
+
+  <section class="counters" aria-label="Counters">
+    <div><span id="cChars">0</span><label>characters printed</label></div>
+    <div><span id="cJams">0</span><label>jams</label></div>
+    <div><span id="cJamRate">0.0</span><label>jams / 1000 chars</label></div>
+    <div><span id="cEff">—</span><label>effective wpm (after jam, carriage &amp; shift costs)</label></div>
+    <div><span id="cCarriage">0</span><label>carriage returns</label></div>
+    <div><span id="cFaded">0</span><label>faded characters</label></div>
+    <div><span id="cRibbon">Fresh · 100%</span><label>ribbon state</label></div>
+    <div><span id="cTime">0.0s</span><label>simulated time</label></div>
+  </section>
+
+  <section class="log-wrap">
+    <h2>Event log</h2>
+    <ol id="log" class="log" aria-live="polite"></ol>
+    <p class="hint" id="logEmpty">No events yet. Jams, carriage returns and ribbon
+    reversals / replacements will be described here in words.</p>
+  </section>
+
+  <section class="how">
+    <h2>How to read this</h2>
+    <ul>
+      <li><strong>Slot adjacency:</strong> a letter's place in the layout rows is
+      its typebar slot in the basket. Neighbouring slots are the collision risk.</li>
+      <li><strong>Same seed, same text:</strong> Reset re-seeds the random draws
+      (seed 42) and replays the identical sample text, so switching layout is
+      the only change — the same discipline as the core simulation.</li>
+      <li><strong>Effective wpm</strong> divides printed characters by simulated
+      time including unjam pauses, carriage returns and shift presses, so it
+      falls below nominal speed exactly when the machine fights back.</li>
+      <li><strong>Ribbon:</strong> ink depletes per strike and print fades;
+      the ribbon reverses once, then is replaced. Watch the spool winding
+      direction and the caption, not just the colour.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>Typewriter Protocol — a simulation toy. No real typewriters were jammed.
+  Keyboard: Tab to any control; the keys above are buttons; the text field
+  accepts your own typing. Reduced-motion preferences disable the swinging
+  and sliding animation.</p>
+</footer>
+<script src="typewriter.js"></script>
+</body>
+</html>

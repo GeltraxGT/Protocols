@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""Abacus Protocol command line: demo | bench | sim.
+
+Exit codes: 0 success, 2 core absent (refusal — numbers and demos are
+never fabricated, SPEC.md section 8.3), 1 usage or runtime error.
+"""
+import json
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+USAGE = """usage: abacus <command> [args]
+
+commands:
+  demo                     visible-state arithmetic demo (soroban + suanpan)
+  bench                    run benchmark, write bench/results.json
+  sim [policy] [scenario] [seed]
+                           one simulation run as JSON
+                           policies:  soroban suanpan register
+                           scenarios: addition_chain multiplication
+                                      noisy_operator audit large_numbers
+                           defaults:  soroban addition_chain 42
+
+exit codes: 0 success, 2 core absent (refusal), 1 usage/runtime error"""
+
+POLICIES = ("soroban", "suanpan", "register")
+SCENARIOS = ("addition_chain", "multiplication", "noisy_operator",
+             "audit", "large_numbers")
+
+
+def _refuse(exc):
+    print(
+        "refusing: core package 'abacus' is absent "
+        f"({exc}). Nothing is fabricated in its place; "
+        "land Slice A (abacus/) first.",
+        file=sys.stderr,
+    )
+    return 2
+
+
+def _core_absent(exc):
+    name = getattr(exc, "name", None) or ""
+    return name == "abacus" or name.startswith("abacus.")
+
+
+def _trace_summary(trace):
+    if isinstance(trace, dict):
+        parts = [f"{k}={trace[k]}" for k in ("moves", "carries")
+                 if k in trace]
+        if "steps" in trace:
+            try:
+                parts.append(f"steps={len(trace['steps'])}")
+            except TypeError:
+                pass
+        return " ".join(parts) if parts else str(trace)
+    return str(trace)
+
+
+def cmd_demo():
+    try:
+        from abacus.core import Abacus
+    except ModuleNotFoundError as exc:
+        return _refuse(exc) if _core_absent(exc) else _fail(exc)
+    except Exception as exc:
+        return _fail(exc)
+    try:
+        for style in ("soroban", "suanpan"):
+            machine = Abacus(6, style=style)
+            machine.set_value(123)
+            print(f"{style}: set 123 -> value {machine.value()}")
+            trace = machine.add(456)
+            print(f"{style}: + 456 -> value {machine.value()} "
+                  f"({_trace_summary(trace)})")
+            trace = machine.subtract(79)
+            print(f"{style}: - 79  -> value {machine.value()} "
+                  f"({_trace_summary(trace)})")
+            trace = machine.multiply(3)
+            print(f"{style}: * 3   -> value {machine.value()} "
+                  f"({_trace_summary(trace)})")
+            issues = machine.check()
+            print(f"{style}: check -> {issues if issues else 'clean'}")
+        print("demo complete: state above was read off the rods, "
+              "not a hidden register.")
+        return 0
+    except Exception as exc:
+        return _fail(exc)
+
+
+def cmd_bench():
+    bench_py = ROOT / "bench" / "bench.py"
+    if not bench_py.exists():
+        print(f"error: {bench_py} not found", file=sys.stderr)
+        return 1
+    # Run bench/bench.py's main in-process so exit codes propagate exactly.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("abacus_bench", bench_py)
+    module = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(module)
+        return module.main()
+    except SystemExit as exc:  # pragma: no cover - defensive
+        return int(exc.code or 0)
+    except Exception as exc:
+        return _fail(exc)
+
+
+def cmd_sim(args):
+    policy = args[0] if len(args) > 0 else "soroban"
+    scenario = args[1] if len(args) > 1 else "addition_chain"
+    if policy not in POLICIES:
+        print(f"error: unknown policy {policy!r} "
+              f"(choose from {', '.join(POLICIES)})", file=sys.stderr)
+        return 1
+    if scenario not in SCENARIOS:
+        print(f"error: unknown scenario {scenario!r} "
+              f"(choose from {', '.join(SCENARIOS)})", file=sys.stderr)
+        return 1
+    try:
+        seed = int(args[2]) if len(args) > 2 else 42
+    except ValueError:
+        print(f"error: seed must be an integer, got {args[2]!r}",
+              file=sys.stderr)
+        return 1
+    if len(args) > 3:
+        print(USAGE, file=sys.stderr)
+        return 1
+    try:
+        from abacus.sim import simulate
+    except ModuleNotFoundError as exc:
+        return _refuse(exc) if _core_absent(exc) else _fail(exc)
+    except Exception as exc:
+        return _fail(exc)
+    try:
+        metrics = simulate(policy, scenario, seed=seed)
+    except Exception as exc:
+        return _fail(exc)
+    print(json.dumps({"policy": policy, "scenario": scenario,
+                      "seed": seed, "metrics": metrics},
+                     indent=2, sort_keys=True, default=str))
+    return 0
+
+
+def _fail(exc):
+    print(f"error: {exc}", file=sys.stderr)
+    return 1
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv:
+        print(USAGE, file=sys.stderr)
+        return 1
+    command, args = argv[0], argv[1:]
+    if command in ("-h", "--help", "help"):
+        print(USAGE)
+        return 0
+    if command == "demo" and not args:
+        return cmd_demo()
+    if command == "bench" and not args:
+        return cmd_bench()
+    if command == "sim":
+        return cmd_sim(args)
+    print(f"error: unknown command {command!r}\n{USAGE}", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

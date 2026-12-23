@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""Typewriter Protocol CLI: demo | bench | sim.
+
+  typewriter demo                     small layout comparison table
+  typewriter bench [--seeds 1,7,42]   full grid -> bench/results.json
+  typewriter sim [--policy P] [--scenario S] [--seed N]
+                                      one run, metrics as JSON
+
+Exit codes: 0 success; 2 refusal or usage error (including simulation
+core absent -- nothing is fabricated in its place); 1 runtime error
+(core present but failed). See SPEC.md Section 10.
+"""
+
+import argparse
+import importlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+POLICIES = ["qwerty", "dvorak", "colemak", "alphabetical"]
+SCENARIOS = ["slow", "office", "fast", "burst", "long_document", "worn_ribbon"]
+
+_CORE_MODULES = [
+    "typewriter",
+    "typewriter.core",
+    "typewriter.simulation",
+    "typewriter.sim",
+    "typewriter.engine",
+    "typewriter.model",
+]
+
+
+class CoreAbsent(Exception):
+    """The typewriter core package is not present: refuse, don't fabricate."""
+
+
+def repo_root():
+    """Repository root = parent of the bin/ directory holding this file."""
+    return Path(__file__).resolve().parent.parent
+
+
+def load_core(root=None):
+    """Return the core's run_simulation callable.
+
+    Raises CoreAbsent if the `typewriter` package is not present at all,
+    and RuntimeError if it is present but broken or lacks the API.
+    """
+    root = Path(root) if root is not None else repo_root()
+    if not (root / "typewriter").exists():
+        raise CoreAbsent(
+            "simulation core not found: no 'typewriter' package under "
+            f"{root} (Slice A). Refusing to fabricate results."
+        )
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    for name in _CORE_MODULES:
+        try:
+            module = importlib.import_module(name)
+        except ModuleNotFoundError as exc:
+            if exc.name == name or (exc.name or "").startswith(name + "."):
+                continue
+            raise RuntimeError(f"core module {name} failed to import: {exc}") from exc
+        except Exception as exc:
+            raise RuntimeError(f"core module {name} failed to import: {exc}") from exc
+        run = getattr(module, "run_simulation", None)
+        if callable(run):
+            return run
+    raise RuntimeError(
+        "typewriter package present but no run_simulation(policy, scenario, "
+        "seed=42) found in: " + ", ".join(_CORE_MODULES)
+    )
+
+
+def _load_or_report():
+    """Return run_simulation, or (None, exit_code) after reporting."""
+    try:
+        return load_core(), None
+    except CoreAbsent as exc:
+        print(f"typewriter: {exc}", file=sys.stderr)
+        return None, 2
+    except RuntimeError as exc:
+        print(f"typewriter: {exc}", file=sys.stderr)
+        return None, 1
+
+
+def _fmt(value, spec=".1f"):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return "-" if value is None else str(value)
+    return format(value, spec)
+
+
+def cmd_demo(_args):
+    run_simulation, error = _load_or_report()
+    if error is not None:
+        return error
+    scenario, seed = "office", 42
+    try:
+        rows = [run_simulation(policy, scenario, seed=seed) for policy in POLICIES]
+    except Exception as exc:
+        print(f"typewriter: simulation failed: {exc}", file=sys.stderr)
+        return 1
+    for policy, row in zip(POLICIES, rows):
+        if not isinstance(row, dict):
+            print(
+                f"typewriter: run_simulation({policy!r}, ...) returned "
+                f"{type(row).__name__}, expected dict",
+                file=sys.stderr,
+            )
+            return 1
+    print(f"Typewriter Protocol demo — scenario={scenario} seed={seed} "
+          "(simulation model outputs, not real-machine measurements)")
+    header = (f"{'layout':<14} {'eff. wpm':>9} {'nom. wpm':>9} {'jams':>6} "
+              f"{'jams/1k':>8} {'faded':>6} {'time (s)':>9}")
+    print(header)
+    print("-" * len(header))
+    for policy, row in zip(POLICIES, rows):
+        print(
+            f"{policy:<14} {_fmt(row.get('effective_wpm')):>9} "
+            f"{_fmt(row.get('nominal_wpm')):>9} {_fmt(row.get('jams'), '.0f'):>6} "
+            f"{_fmt(row.get('jam_rate_per_1000')):>8} "
+            f"{_fmt(row.get('faded_chars'), '.0f'):>6} "
+            f"{_fmt(row.get('total_time_s')):>9}"
+        )
+    return 0
+
+
+def cmd_bench(args):
+    bench_py = repo_root() / "bench" / "bench.py"
+    if not bench_py.exists():
+        print(f"typewriter: benchmark script not found: {bench_py}", file=sys.stderr)
+        return 1
+    command = [sys.executable, str(bench_py)]
+    if args.seeds:
+        command += ["--seeds", args.seeds]
+    if args.output:
+        command += ["--output", args.output]
+    # bench.py owns the refusal rule (exit 2 without core, no file written);
+    # propagate its exit code unchanged.
+    return subprocess.run(command).returncode
+
+
+def cmd_sim(args):
+    run_simulation, error = _load_or_report()
+    if error is not None:
+        return error
+    try:
+        result = run_simulation(args.policy, args.scenario, seed=args.seed)
+    except Exception as exc:
+        print(f"typewriter: simulation failed: {exc}", file=sys.stderr)
+        return 1
+    if not isinstance(result, dict):
+        print(
+            f"typewriter: run_simulation returned {type(result).__name__}, "
+            "expected dict",
+            file=sys.stderr,
+        )
+        return 1
+    result = dict(result)
+    result.setdefault("policy", args.policy)
+    result.setdefault("scenario", args.scenario)
+    result.setdefault("seed", args.seed)
+    try:
+        print(json.dumps(result, indent=2, sort_keys=True))
+    except (TypeError, ValueError) as exc:
+        print(f"typewriter: result is not JSON-serialisable: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        prog="typewriter",
+        description="Mechanical text entry, simulated: typebar jams, ribbon "
+        "ink, carriage returns, keyboard layouts. Refuses (exit 2) without "
+        "the simulation core; never fabricates results.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("demo", help="print a small layout comparison table")
+
+    bench = sub.add_parser(
+        "bench", help="run all layouts x scenarios x seeds -> bench/results.json"
+    )
+    bench.add_argument("--seeds", default=None,
+                       help="comma-separated seeds (default: bench default)")
+    bench.add_argument("--output", default=None,
+                       help="output path (default: bench/results.json)")
+
+    sim = sub.add_parser("sim", help="run one simulation, print metrics as JSON")
+    sim.add_argument("--policy", choices=POLICIES, default="qwerty",
+                     help="keyboard layout (default: %(default)s)")
+    sim.add_argument("--scenario", choices=SCENARIOS, default="office",
+                     help="scenario (default: %(default)s)")
+    sim.add_argument("--seed", type=int, default=42,
+                     help="seed (default: %(default)s)")
+
+    args = parser.parse_args(argv)
+    handler = {"demo": cmd_demo, "bench": cmd_bench, "sim": cmd_sim}[args.command]
+    return handler(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

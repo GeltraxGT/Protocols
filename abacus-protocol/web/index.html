@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abacus Protocol — visible bead arithmetic (simulation)</title>
+<meta name="description" content="In-browser simulation of soroban bead arithmetic: add, multiply, inject a bead slip, and check bead positions against an invisible register machine.">
+<style>
+  :root{
+    --bg:#f4efe4; --panel:#fffdf6; --ink:#211a12; --muted:#6b5f4c;
+    --wood:#8a5a33; --wood-dark:#5d3a1f; --beam:#3d2817;
+    --bead:#c46a2b; --bead-edge:#7c3f16; --heaven:#2f6f6a; --heaven-edge:#17423f;
+    --bad:#b42318; --good:#1d6b3c; --accent:#2f6f6a; --line:#ddd2bd;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:980px;margin:0 auto;padding:24px 18px 56px}
+  h1{font-size:2rem;line-height:1.15;margin:.2em 0 .3em}
+  h2{font-size:1.15rem;margin:0 0 .5em}
+  p{margin:.4em 0}
+  .muted{color:var(--muted)}
+  .badge{display:inline-block;border:1.5px solid var(--accent);color:var(--accent);
+    border-radius:999px;padding:2px 12px;font-weight:700;font-size:.85rem;
+    letter-spacing:.04em;text-transform:uppercase}
+  .panel{background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);padding:18px;margin:16px 0}
+  /* ---- loading state ---- */
+  #loading{position:fixed;inset:0;background:var(--bg);display:flex;
+    flex-direction:column;gap:14px;align-items:center;justify-content:center;
+    z-index:10;font-weight:600}
+  #loading[hidden]{display:none}
+  .spinner{width:38px;height:38px;border-radius:50%;
+    border:5px solid var(--line);border-top-color:var(--bead);
+    animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  /* ---- abacus ---- */
+  .frame{background:linear-gradient(#a06a3a,#7c4f27);border:6px solid var(--wood-dark);
+    border-radius:16px;padding:14px 10px 8px;overflow-x:auto}
+  .rods{display:flex;gap:6px;justify-content:center;min-width:560px}
+  .rod{position:relative;flex:1 1 0;max-width:104px;height:340px;background:none;
+    border:0;padding:0;cursor:pointer;border-radius:10px}
+  .rod:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  .rod::before{content:"";position:absolute;left:50%;top:6px;bottom:34px;
+    width:5px;margin-left:-2.5px;background:#e8dcc4;border-radius:3px}
+  .beam{position:absolute;left:0;right:0;top:96px;height:14px;
+    background:var(--beam);border-radius:3px;z-index:2}
+  .bead{position:absolute;top:0;left:50%;width:64px;height:34px;margin-left:-32px;
+    border-radius:50%/62%;z-index:1;
+    background:radial-gradient(ellipse at 50% 38%,#eda35f,var(--bead) 68%);
+    border:2px solid var(--bead-edge);
+    transition:transform .45s cubic-bezier(.34,1.3,.5,1)}
+  .bead.heaven{background:radial-gradient(ellipse at 50% 38%,#6db3ac,var(--heaven) 68%);
+    border-color:var(--heaven-edge)}
+  .bead.slipped{background:radial-gradient(ellipse at 50% 38%,#f2a49c,#c93a2e 68%);
+    border-color:#7a1d14;border-style:dashed}
+  .rod .digit{position:absolute;left:0;right:0;bottom:2px;text-align:center;
+    color:#fff8ea;font-weight:800;font-size:1.25rem;font-variant-numeric:tabular-nums}
+  .rod .place{position:absolute;left:0;right:0;bottom:-2px;transform:translateY(100%);
+    text-align:center;color:var(--muted);font-size:.72rem}
+  .value-row{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;margin-top:26px}
+  .big-value{font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums}
+  /* ---- controls ---- */
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+  label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.9rem}
+  input,select{font:inherit;padding:8px 10px;border:1.5px solid var(--line);
+    border-radius:9px;background:#fff;color:var(--ink);max-width:190px}
+  button.action{font:inherit;font-weight:700;padding:9px 16px;border-radius:9px;
+    border:1.5px solid var(--wood-dark);background:var(--wood);color:#fff8ea;cursor:pointer}
+  button.action.secondary{background:var(--panel);color:var(--ink);border-color:var(--line)}
+  button.action.danger{background:#8f2a1f;border-color:#5f1a12}
+  button.action:hover{filter:brightness(1.08)}
+  button.action:focus-visible,input:focus-visible,select:focus-visible{
+    outline:3px solid var(--accent);outline-offset:2px}
+  button.action:disabled{opacity:.5;cursor:wait}
+  kbd{background:#efe7d3;border:1px solid var(--line);border-bottom-width:2px;
+    border-radius:5px;padding:0 6px;font:600 .85em ui-monospace,monospace}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  .grid .panel{margin:0}
+  ul.counters{list-style:none;margin:0;padding:0}
+  ul.counters li{padding:5px 0;border-bottom:1px dashed var(--line)}
+  ul.counters li:last-child{border-bottom:0}
+  #log{margin:0;padding-left:1.3em;max-height:220px;overflow:auto}
+  #log li{margin:.25em 0}
+  .verdict{font-weight:700}
+  .verdict.good{color:var(--good)}
+  .verdict.bad{color:var(--bad)}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;
+    clip:rect(0 0 0 0);white-space:nowrap}
+  footer{color:var(--muted);font-size:.9rem;margin-top:24px}
+  /* ---- reduced motion ---- */
+  @media (prefers-reduced-motion: reduce){
+    .bead{transition:none}
+    .spinner{animation:none}
+  }
+  body.reduced-motion .bead{transition:none}
+  body.reduced-motion .spinner{animation:none}
+</style>
+</head>
+<body>
+<div id="loading" role="status" aria-label="Loading the abacus simulation">
+  <div class="spinner" aria-hidden="true"></div>
+  <p>Loading the abacus… setting the beads to zero.</p>
+</div>
+<noscript><p style="padding:20px">This simulation needs JavaScript to move the beads. The arithmetic it models is described in CONTRACT.md and SPEC.md in the repository.</p></noscript>
+
+<main>
+  <p class="badge">In-browser simulation — research toy</p>
+  <h1>Abacus Protocol</h1>
+  <p>Bead arithmetic as <strong>visible state</strong>: every digit is a rod you can
+  inspect, carries propagate rod by rod, and a slipped bead can be caught by
+  checking bead <em>positions</em>. Nothing here talks to a server — the whole
+  simulation runs in this page, with no external resources.</p>
+  <p class="muted">Soroban rod: one heaven bead worth five above the beam, four
+  earth beads worth one below it. A bead counts only when it touches the beam.
+  Seven rods, so values run from zero to 9,999,999.</p>
+
+  <section class="panel" aria-labelledby="board-h">
+    <h2 id="board-h">The board</h2>
+    <div class="frame">
+      <div class="rods" id="rods" role="group"
+           aria-label="Soroban with seven rods. Focus a rod and use arrow up or down to change its digit."></div>
+    </div>
+    <div class="value-row">
+      <span>Beads show <span class="big-value" id="shown-value">0</span></span>
+      <span class="muted">Expected ledger value: <strong id="expected-value">0</strong></span>
+      <span class="muted" id="value-words">zero</span>
+    </div>
+    <p class="muted">Click a rod to add one to its digit (Shift-click to subtract
+    one), or focus a rod and press <kbd>↑</kbd>/<kbd>↓</kbd>. Manual rod edits
+    update the ledger too — they are deliberate moves, not slips.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="ops-h">
+    <h2 id="ops-h">Operate</h2>
+    <div class="controls">
+      <label>Operand
+        <input id="operand" type="number" min="0" max="9999999" step="1" value="137">
+      </label>
+      <button class="action" id="btn-set" type="button">Set value</button>
+      <button class="action" id="btn-add" type="button">Add <kbd>A</kbd></button>
+      <button class="action" id="btn-multiply" type="button">Multiply <kbd>M</kbd></button>
+      <button class="action secondary" id="btn-reset" type="button">Reset <kbd>R</kbd></button>
+      <label style="flex-direction:row;align-items:center;gap:8px">
+        <input id="motion-toggle" type="checkbox"> Reduce motion
+      </label>
+    </div>
+    <p class="muted">Addition animates carries from the rightmost rod leftwards.
+    Multiplication is shown as partial products settling onto the rods.
+    Results above 9,999,999 are refused as overflow rather than silently wrapped.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="slip-h">
+    <h2 id="slip-h">Inject a slip, then check positions</h2>
+    <div class="controls">
+      <label>Slip kind
+        <select id="slip-kind">
+          <option value="impossible">Impossible bead — a fifth earth bead appears</option>
+          <option value="plausible">Plausible slip — one bead quietly moves</option>
+        </select>
+      </label>
+      <button class="action danger" id="btn-slip" type="button">Inject slip <kbd>S</kbd></button>
+      <button class="action" id="btn-check" type="button">Check positions <kbd>C</kbd></button>
+      <button class="action secondary" id="btn-repair" type="button">Repair to ledger</button>
+    </div>
+    <p id="check-result" class="verdict" aria-live="polite">No check run yet.</p>
+    <p class="muted">Honest limit, on purpose: a position check alone catches the
+    <em>impossible</em> state (five earth beads cannot exist on a soroban rod, and
+    a digit above nine means a carry was missed). A <em>plausible</em> slip leaves
+    every rod legal, so positions pass — only comparing against the expected
+    ledger catches it. That gap is exactly what redundant suanpan rods
+    (two heaven, five earth) are for; see the contract.</p>
+  </section>
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="bead-counters-h">
+      <h2 id="bead-counters-h">Bead machine counters</h2>
+      <ul class="counters">
+        <li>Bead moves this operation: <strong id="c-bead-moves">zero (0)</strong></li>
+        <li>Carries propagated: <strong id="c-carries">zero (0)</strong></li>
+        <li>Bead ticks (moves + carries): <strong id="c-bead-ticks">zero (0)</strong></li>
+        <li>Total bead moves this session: <strong id="c-bead-total">zero (0)</strong></li>
+      </ul>
+      <p class="muted">Every intermediate state is on the board, so an auditor can
+      read the answer — or the mistake — straight off the rods.</p>
+    </section>
+    <section class="panel" aria-labelledby="register-h">
+      <h2 id="register-h">Register machine, for comparison</h2>
+      <ul class="counters">
+        <li>Register operations this operation: <strong id="c-reg-ops">zero (0)</strong></li>
+        <li>Register ticks: <strong id="c-reg-ticks">zero (0)</strong></li>
+        <li>Register value (invisible in real hardware): <strong id="c-reg-value">zero (0)</strong></li>
+      </ul>
+      <p class="muted">The register model wins on throughput — one instruction
+      instead of many bead moves — and loses on audit: its state is invisible,
+      so a flipped bit leaves no position to check. Counters are a labelled
+      simulation model, not a benchmark of real hardware.</p>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="log-h">
+    <h2 id="log-h">Trace</h2>
+    <ol id="log" aria-live="polite"></ol>
+  </section>
+
+  <p class="sr-only" id="sr-status" aria-live="polite"></p>
+  <footer>
+    <p>Keyboard: <kbd>A</kbd> add, <kbd>M</kbd> multiply, <kbd>S</kbd> inject slip,
+    <kbd>C</kbd> check positions, <kbd>R</kbd> reset; <kbd>↑</kbd>/<kbd>↓</kbd> on a
+    focused rod changes its digit. Motion follows your
+    <code>prefers-reduced-motion</code> setting and the toggle above.
+    Zero external resources: one HTML file, one local script.</p>
+  </footer>
+</main>
+<script src="abacus.js"></script>
+</body>
+</html>

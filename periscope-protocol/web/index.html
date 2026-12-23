@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Periscope Protocol — indirect observation simulation</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='7' y='4' width='2' height='10' fill='%23e8e2d4'/%3E%3Crect x='7' y='2' width='6' height='3' fill='%23e8e2d4'/%3E%3C/svg%3E">
+<meta name="description" content="In-browser simulation of indirect observation: a periscope sweeping over an obstacle, trading coverage against exposure. Research toy, not a sensing product.">
+<style>
+  :root{
+    --bg:#10161a; --panel:#182228; --panel2:#1e2b33; --ink:#e8e2d4; --muted:#a9b4b0;
+    --brass:#c9a24b; --teal:#4fae9d; --rust:#d06a4a; --line:#31434d; --focus:#ffd97a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:1080px;margin:0 auto;padding:24px 18px 48px}
+  h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:6px 0 8px;letter-spacing:-.02em}
+  h2{font-size:18px;margin:0 0 10px}
+  .eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:12px;color:var(--brass);font-weight:700}
+  .lede{color:var(--muted);max-width:72ch;margin:0 0 14px}
+  .label-sim{display:inline-block;border:1px solid var(--brass);color:var(--brass);
+    padding:2px 10px;border-radius:999px;font-size:13px;font-weight:650;margin-bottom:14px}
+  .stage{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  canvas{display:block;width:100%;height:auto;aspect-ratio:16/10;background:#14202a}
+  #loading{position:absolute;inset:0;display:grid;place-items:center;background:var(--panel);
+    color:var(--muted);font-weight:650;z-index:2}
+  #loading[hidden]{display:none}
+  .statusbar{display:flex;flex-wrap:wrap;gap:8px 18px;padding:10px 14px;border-top:1px solid var(--line);
+    background:var(--panel2);font-size:14px}
+  .statusbar strong{color:var(--brass)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  section.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  fieldset{border:0;margin:0 0 14px;padding:0}
+  legend{font-weight:700;margin-bottom:8px;padding:0}
+  .choices{display:flex;flex-wrap:wrap;gap:8px}
+  .choices label{border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:14px}
+  .choices input{accent-color:var(--brass);margin-right:6px}
+  .choices label:has(input:checked){border-color:var(--brass);color:var(--focus);background:#26313a}
+  button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;
+    padding:8px 14px;font:inherit;font-size:14px;cursor:pointer}
+  button:hover{border-color:var(--brass)}
+  :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .hint{color:var(--muted);font-size:13px}
+  kbd{background:#0b1115;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  dl.counters{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:0}
+  dl.counters dt{color:var(--muted)} dl.counters dd{margin:0;font-variant-numeric:tabular-nums;font-weight:650;text-align:right}
+  .meter{height:16px;background:#0b1115;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:8px 0 4px}
+  .meter>div{height:100%;width:0%;background:repeating-linear-gradient(45deg,var(--rust) 0 10px,#b9573a 10px 20px);
+    transition:width .25s linear}
+  .legend{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px;color:var(--muted)}
+  .sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:8px;border:1px solid var(--line)}
+  #announce{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  footer{color:var(--muted);font-size:13px;margin-top:20px;max-width:78ch}
+  @media (prefers-reduced-motion: reduce){ .meter>div{transition:none} }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Crazy slate 10 · research toy</p>
+  <h1>Periscope Protocol</h1>
+  <p class="lede">A hidden observer raises a mast over an obstacle. Mirrors relay a
+  narrow field of view: sweeping buys coverage, but while the mast is up, watchers
+  may spot its glint. Brief peeks trade freshness for stealth; a direct sensor sees
+  wide and instantly, but must expose itself — and often cannot see past the wall at all.</p>
+  <span class="label-sim">Labelled simulation — runs entirely in your browser, no real sensing</span>
+
+  <div class="stage">
+    <div id="loading" role="status">Loading simulation…</div>
+    <canvas id="scene" width="960" height="600" tabindex="0" role="img"
+      aria-label="Top-down simulation scene: an obstacle wall across the middle, a hidden observer below it, targets and watchers above it, and a periscope mast with a narrow sweeping view cone. Use the controls below; counters are given in words."></canvas>
+    <div class="statusbar" aria-label="Current status in words">
+      <span>Mast: <strong id="st-mast">lowered</strong></span>
+      <span>Bearing: <strong id="st-bearing">0° (straight ahead)</strong></span>
+      <span>Exposure: <strong id="st-exposure">low</strong></span>
+      <span>Watchers looking at mast: <strong id="st-watchers">none</strong></span>
+      <span>Last target seen: <strong id="st-fresh">never yet</strong></span>
+    </div>
+  </div>
+  <p id="announce" aria-live="polite"></p>
+  <noscript><p><strong>JavaScript is off.</strong> This demo is an in-browser simulation and needs JavaScript to run; the written summary above still describes the trade-off.</p></noscript>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="controls-h">
+      <h2 id="controls-h">Controls</h2>
+      <fieldset>
+        <legend>Policy</legend>
+        <div class="choices" id="policy-choices">
+          <label><input type="radio" name="policy" value="periscope" checked>Periscope sweep</label>
+          <label><input type="radio" name="policy" value="periscope_peek">Brief peeks</label>
+          <label><input type="radio" name="policy" value="direct">Direct sensor</label>
+          <label><input type="radio" name="policy" value="fixed_mirror">Fixed mirror</label>
+        </div>
+        <p class="hint" id="policy-note"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Scenario</legend>
+        <div class="choices" id="scenario-choices">
+          <label><input type="radio" name="scenario" value="open">Open</label>
+          <label><input type="radio" name="scenario" value="obstructed" checked>Obstructed</label>
+          <label><input type="radio" name="scenario" value="watchful">Watchful</label>
+          <label><input type="radio" name="scenario" value="busy">Busy</label>
+          <label><input type="radio" name="scenario" value="sparse">Sparse</label>
+          <label><input type="radio" name="scenario" value="glint">Glint</label>
+        </div>
+        <p class="hint" id="scenario-note"></p>
+      </fieldset>
+      <div class="row">
+        <button id="btn-play" type="button">Pause</button>
+        <button id="btn-step" type="button">Step 1 second</button>
+        <button id="btn-reset" type="button">Reset (same seed)</button>
+        <label class="hint"><input type="checkbox" id="chk-motion"> Reduce motion (step instead of animate)</label>
+      </div>
+      <p class="hint">Keyboard: <kbd>Space</kbd> play/pause · <kbd>.</kbd> step ·
+      <kbd>←</kbd>/<kbd>→</kbd> nudge bearing · <kbd>1</kbd>–<kbd>4</kbd> policy ·
+      <kbd>R</kbd> reset. Every control above is also reachable with <kbd>Tab</kbd>.</p>
+    </section>
+
+    <section class="card" aria-labelledby="counters-h">
+      <h2 id="counters-h">Counters, in words</h2>
+      <dl class="counters">
+        <dt>Targets that appeared</dt><dd id="c-appeared">0</dd>
+        <dt>Targets observed at least once</dt><dd id="c-observed">0</dd>
+        <dt>Coverage of appeared targets</dt><dd id="c-coverage">not yet measurable</dd>
+        <dt>Targets that left unseen</dt><dd id="c-missed">0</dd>
+        <dt>Sweeps / peeks completed</dt><dd id="c-sweeps">0</dd>
+        <dt>Seconds mast exposed</dt><dd id="c-exposed">0.0 s</dd>
+        <dt>Times spotted by a watcher</dt><dd id="c-spotted">0</dd>
+        <dt>Simulated time</dt><dd id="c-time">0.0 s</dd>
+      </dl>
+      <h2 style="margin-top:16px">Exposure meter</h2>
+      <div class="meter" role="meter" id="meter" aria-label="Exposure" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="low, 0 percent">
+        <div id="meter-fill"></div>
+      </div>
+      <p class="hint" id="meter-words">Exposure is low (0%). It rises while the mast is up and a watcher is looking at it; reaching 100% counts as spotted, then it drains while lowered.</p>
+    </section>
+
+    <section class="card" aria-labelledby="legend-h">
+      <h2 id="legend-h">How to read the scene</h2>
+      <ul class="legend">
+        <li><span class="sw" style="background:#5b4a33"></span>Obstacle wall — blocks direct line of sight.</li>
+        <li><span class="sw" style="background:#c9a24b"></span>Periscope mast and head; the pale cone is its narrow view.</li>
+        <li><span class="sw" style="background:#4fae9d"></span>Target — a ring and ✓ appear once it has been observed.</li>
+        <li><span class="sw" style="background:#d06a4a"></span>Watcher — the rust cone is where it is looking; “!” means it sees the mast.</li>
+        <li><span class="sw" style="background:#e8e2d4"></span>Hidden observer below the wall (exposed only under the direct policy).</li>
+      </ul>
+      <p class="hint">Status is always stated in words in the bar under the scene and in the counters — never by colour alone.</p>
+    </section>
+
+    <section class="card" aria-labelledby="honest-h">
+      <h2 id="honest-h">Honest limits</h2>
+      <p class="hint" style="font-size:14px">This page is a seeded toy model with hand-picked
+      numbers, not a measurement of any real device. It favours whichever policy the
+      scenario was tuned for: direct wins in the open and is mostly blind when obstructed;
+      peeks are stealthy but stale; a fixed mirror is simple and misses everything off-axis.
+      The repository benchmark, not this animation, is the place for comparable numbers.</p>
+    </section>
+  </div>
+
+  <footer>Periscope Protocol — research toy simulation only, not a sensing product.
+  Zero external resources: this page loads nothing from the network.</footer>
+</main>
+
+<script>
+"use strict";
+/* Seeded RNG so Reset replays the identical world. */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+var POLICIES={
+  periscope:{note:"Scheduled cycles: raise, sweep ±70°, lower and rest. Good coverage, moderate exposure.",
+    cone:16, up:5.0, down:3.0, sweep:70, fixed:false, direct:false},
+  periscope_peek:{note:"Short frequent peeks, each covering one narrow segment in rotation. Stealthy, but the picture goes stale between peeks.",
+    cone:20, up:0.9, down:1.7, sweep:16, fixed:false, direct:false},
+  direct:{note:"Exposed wide sensor below the wall: instant, wide view where line of sight allows — and fully exposed the whole time.",
+    cone:150, up:Infinity, down:0, sweep:0, fixed:true, direct:true},
+  fixed_mirror:{note:"Always-up mirror at one fixed bearing (ablation). No sweeping, constant low exposure, blind off-axis.",
+    cone:16, up:Infinity, down:0, sweep:0, fixed:true, direct:false}
+};
+var SCENARIOS={
+  open:{note:"Little obstruction: the wall is short, so a direct sensor can see around it.",wall:0.08,watchers:2,watchSpeed:0.5,spawn:1.6,targetSpeed:7,glint:1},
+  obstructed:{note:"A long wall: direct view is mostly blocked; the periscope earns its keep.",wall:0.86,watchers:2,watchSpeed:0.5,spawn:1.6,targetSpeed:7,glint:1},
+  watchful:{note:"Many watchers scanning for a raised mast. Exposure climbs fast.",wall:0.7,watchers:5,watchSpeed:0.8,spawn:1.8,targetSpeed:7,glint:1.4},
+  busy:{note:"Many fast targets: dwell time per bearing is the bottleneck.",wall:0.7,watchers:2,watchSpeed:0.5,spawn:0.55,targetSpeed:13,glint:1},
+  sparse:{note:"Rare targets: most sweeps see nothing, and staleness dominates.",wall:0.7,watchers:2,watchSpeed:0.5,spawn:4.5,targetSpeed:6,glint:1},
+  glint:{note:"Bright conditions: the mast glints, so exposure risk is roughly tripled.",wall:0.7,watchers:3,watchSpeed:0.6,spawn:1.6,targetSpeed:7,glint:3}
+};
+var W=100,H=62.5,WALL_Y=38,OBS={x:50,y:52};
+var state=null, playing=true, reduced=false, lastAnnounce=0;
+
+function $(id){return document.getElementById(id);}
+function policy(){return document.querySelector('input[name=policy]:checked').value;}
+function scenario(){return document.querySelector('input[name=scenario]:checked').value;}
+
+function reset(){
+  var rng=mulberry32(20261213);
+  var sc=SCENARIOS[scenario()];
+  state={t:0,rng:rng,targets:[],watchers:[],nextSpawn:0.4,phase:0,up:false,raise:0,
+    bearing:0,bearingOffset:0,segment:0,exposure:0,appeared:0,observed:0,missed:0,
+    sweeps:0,exposedTime:0,spotted:0,lastSeen:-Infinity,seeingMast:0,wasUp:false};
+  for(var i=0;i<sc.watchers;i++){
+    state.watchers.push({x:12+rng()*76,y:6+rng()*16,phase:rng()*Math.PI*2,
+      speed:sc.watchSpeed*(0.7+rng()*0.6),sees:false});
+  }
+  $("policy-note").textContent=POLICIES[policy()].note;
+  $("scenario-note").textContent=sc.note;
+  draw(); updateWords(true);
+}
+
+function mastPos(){ /* head rises above the wall line as raise goes 0..1 */
+  return {x:OBS.x, y:WALL_Y+6-11*state.raise};
+}
+function angleTo(a,b){return Math.atan2(b.x-a.x, -(b.y-a.y))*180/Math.PI;} /* 0 = up */
+function angDiff(a,b){var d=(a-b)%360;if(d>180)d-=360;if(d<-180)d+=360;return d;}
+function segHitsWall(a,b){
+  var sc=SCENARIOS[scenario()], half=sc.wall*W/2, x1=50-half, x2=50+half;
+  if((a.y-WALL_Y)*(b.y-WALL_Y)>0) return false;
+  var t=(WALL_Y-a.y)/((b.y-a.y)||1e-9), x=a.x+(b.x-a.x)*t;
+  return x>=x1&&x<=x2;
+}
+
+function step(dt){
+  var pol=POLICIES[policy()], sc=SCENARIOS[scenario()], s=state;
+  s.t+=dt;
+  /* --- mast schedule --- */
+  if(pol.direct){ s.up=true; s.raise=0; }
+  else if(pol.fixed){ s.up=true; s.raise=Math.min(1,s.raise+dt*2); }
+  else{
+    s.phase+=dt;
+    var cycle=pol.up+pol.down, ph=s.phase%cycle;
+    s.up=ph<pol.up;
+    if(s.wasUp&&!s.up){ s.sweeps++; s.segment=(s.segment+1)%5; }
+    var target=s.up?1:0;
+    s.raise+=Math.sign(target-s.raise)*Math.min(Math.abs(target-s.raise),dt*2.2);
+    if(s.up){
+      var frac=ph/pol.up;
+      if(policy()==="periscope_peek"){
+        var centre=-56+s.segment*28;
+        s.bearing=centre+Math.sin(frac*Math.PI*2)*pol.sweep*0.5;
+      }else{
+        s.bearing=Math.sin(frac*Math.PI*2-Math.PI/2)*pol.sweep;
+      }
+    }
+  }
+  if(pol.fixed&&!pol.direct) s.bearing=0;
+  if(pol.direct) s.bearing=0;
+  s.wasUp=s.up;
+  var bearing=s.bearing+s.bearingOffset;
+  var eye=pol.direct?OBS:mastPos();
+  var canSee=pol.direct||s.raise>0.85;
+  if(s.up||pol.direct) s.exposedTime+=dt;
+
+  /* --- targets --- */
+  s.nextSpawn-=dt;
+  if(s.nextSpawn<=0){
+    s.nextSpawn=sc.spawn*(0.6+s.rng()*0.8);
+    if(s.rng()<0.45){ /* a local event: appears somewhere, expires unseen if nobody looks there */
+      s.targets.push({x:6+s.rng()*88,y:5+s.rng()*24,ttl:3+s.rng()*4,
+        vx:(s.rng()-0.5)*2,seen:false});
+    }else{
+      var fromLeft=s.rng()<0.5;
+      s.targets.push({x:fromLeft?-3:103,y:5+s.rng()*24,ttl:5+s.rng()*5,
+        vx:(fromLeft?1:-1)*sc.targetSpeed*(0.7+s.rng()*0.6),seen:false});
+    }
+    s.appeared++;
+  }
+  s.targets=s.targets.filter(function(tg){
+    tg.x+=tg.vx*dt; tg.ttl-=dt;
+    if(tg.x<-6||tg.x>106||tg.ttl<=0){ if(!tg.seen)s.missed++; return false; }
+    if(canSee&&!tg.seen){
+      var d=Math.hypot(tg.x-eye.x,tg.y-eye.y);
+      if(d<58&&Math.abs(angDiff(angleTo(eye,tg),bearing))<=pol.cone/2
+         &&!(pol.direct&&segHitsWall(eye,tg))){
+        tg.seen=true; s.observed++; s.lastSeen=s.t;
+      }
+    } else if(canSee&&tg.seen&&Math.abs(angDiff(angleTo(eye,tg),bearing))<=pol.cone/2
+         &&!(pol.direct&&segHitsWall(eye,tg))){ s.lastSeen=s.t; }
+    return true;
+  });
+
+  /* --- watchers & exposure --- */
+  var mast=mastPos(), seeing=0;
+  s.watchers.forEach(function(w){
+    var gaze=Math.sin(s.t*w.speed+w.phase)*75+180; /* looking generally downward */
+    w.gaze=gaze;
+    var subject=pol.direct?OBS:mast;
+    w.sees=(pol.direct||s.raise>0.4)
+      &&Math.abs(angDiff(angleTo(w,subject),gaze))<=17
+      &&true; /* an exposed direct sensor is visible over/around the wall */
+    if(w.sees)seeing++;
+  });
+  s.seeingMast=seeing;
+  if(seeing>0){
+    s.exposure+=dt*seeing*sc.glint*(pol.direct?0.14:0.18);
+    if(s.exposure>=1){ s.exposure=0.35; s.spotted++;
+      announce("Spotted by a watcher. Total times spotted: "+s.spotted+"."); }
+  }else{
+    s.exposure=Math.max(0,s.exposure-dt*(s.up?0.03:0.14));
+  }
+}
+
+function conePath(ctx,x,y,bearingDeg,halfDeg,r){
+  var a=(bearingDeg-90)*Math.PI/180, h=halfDeg*Math.PI/180;
+  ctx.beginPath();ctx.moveTo(x,y);
+  ctx.arc(x,y,r,a-h,a+h);ctx.closePath();
+}
+function draw(){
+  var cv=$("scene"),ctx=cv.getContext("2d"),sx=cv.width/W,sy=cv.height/H;
+  var pol=POLICIES[policy()],sc=SCENARIOS[scenario()],s=state;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.fillStyle="#14202a";ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle="#182a33";ctx.fillRect(0,WALL_Y*sy,cv.width,cv.height-WALL_Y*sy);
+  /* watcher gaze cones */
+  s.watchers.forEach(function(w){
+    ctx.fillStyle=w.sees?"rgba(208,106,74,.34)":"rgba(208,106,74,.15)";
+    conePath(ctx,w.x*sx,w.y*sy,w.gaze||180,17,34*sx);ctx.fill();
+  });
+  /* view cone */
+  var bearing=s.bearing+s.bearingOffset, eye=pol.direct?OBS:mastPos();
+  if(pol.direct||s.raise>0.15){
+    ctx.fillStyle="rgba(232,226,212,.20)";
+    conePath(ctx,eye.x*sx,eye.y*sy,bearing,pol.cone/2,56*sx);ctx.fill();
+    ctx.strokeStyle="rgba(201,162,75,.65)";ctx.stroke();
+  }
+  /* wall */
+  var half=sc.wall*W/2;
+  ctx.fillStyle="#5b4a33";ctx.fillRect((50-half)*sx,(WALL_Y-1.4)*sy,half*2*sx,2.8*sy);
+  ctx.fillStyle="#e8e2d4";ctx.font="600 13px system-ui";
+  ctx.fillText("obstacle", (50-half)*sx+6, (WALL_Y-2.2)*sy);
+  /* mast */
+  if(!pol.direct&&s.raise>0.02){
+    var m=mastPos();
+    ctx.strokeStyle="#c9a24b";ctx.lineWidth=5;ctx.beginPath();
+    ctx.moveTo(OBS.x*sx,OBS.y*sy);ctx.lineTo(m.x*sx,m.y*sy);ctx.stroke();
+    ctx.fillStyle="#c9a24b";ctx.fillRect(m.x*sx-3,m.y*sy-5,16,9);
+    if(s.seeingMast>0){ctx.fillStyle="#ffd97a";ctx.font="700 18px system-ui";
+      ctx.fillText("glint!",m.x*sx+18,m.y*sy);}
+  }
+  /* observer */
+  ctx.fillStyle=pol.direct?"#d06a4a":"#e8e2d4";
+  ctx.beginPath();ctx.arc(OBS.x*sx,OBS.y*sy,9,0,7);ctx.fill();
+  ctx.fillStyle="#e8e2d4";ctx.font="600 13px system-ui";
+  ctx.fillText(pol.direct?"exposed sensor":"hidden observer",OBS.x*sx+14,OBS.y*sy+4);
+  /* targets */
+  s.targets.forEach(function(tg){
+    ctx.fillStyle="#4fae9d";ctx.beginPath();ctx.arc(tg.x*sx,tg.y*sy,7,0,7);ctx.fill();
+    if(tg.seen){ctx.strokeStyle="#e8e2d4";ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(tg.x*sx,tg.y*sy,11,0,7);ctx.stroke();
+      ctx.fillStyle="#e8e2d4";ctx.font="700 13px system-ui";
+      ctx.fillText("✓",tg.x*sx-4,tg.y*sy-14);}
+  });
+  /* watchers */
+  s.watchers.forEach(function(w){
+    ctx.fillStyle="#d06a4a";ctx.beginPath();
+    ctx.moveTo(w.x*sx,w.y*sy-9);ctx.lineTo(w.x*sx-8,w.y*sy+7);ctx.lineTo(w.x*sx+8,w.y*sy+7);
+    ctx.closePath();ctx.fill();
+    if(w.sees){ctx.fillStyle="#ffd97a";ctx.font="700 17px system-ui";
+      ctx.fillText("!",w.x*sx-2,w.y*sy-13);}
+  });
+}
+
+function exposureWord(v){return v>=0.75?"high — about to be spotted":v>=0.4?"moderate":v>=0.12?"rising":"low";}
+function announce(msg){$("announce").textContent=msg;}
+function updateWords(force){
+  var s=state,pol=POLICIES[policy()];
+  $("st-mast").textContent=pol.direct?"not used — sensor exposed"
+    :s.raise>0.85?"raised":s.raise>0.15?(s.up?"rising":"lowering"):"lowered";
+  var b=Math.round(s.bearing+s.bearingOffset);
+  $("st-bearing").textContent=b+"° ("+(b===0?"straight ahead":b>0?"to the right":"to the left")+")";
+  var pct=Math.round(s.exposure*100);
+  $("st-exposure").textContent=exposureWord(s.exposure)+" ("+pct+"%)";
+  $("st-watchers").textContent=s.seeingMast===0?"none":s.seeingMast+" watcher"+(s.seeingMast>1?"s":"");
+  $("st-fresh").textContent=s.lastSeen===-Infinity?"never yet"
+    :Math.max(0,s.t-s.lastSeen).toFixed(1)+" s ago";
+  $("c-appeared").textContent=s.appeared;
+  $("c-observed").textContent=s.observed;
+  $("c-coverage").textContent=s.appeared===0?"not yet measurable"
+    :Math.round(100*s.observed/s.appeared)+"% ("+s.observed+" of "+s.appeared+")";
+  $("c-missed").textContent=s.missed;
+  $("c-sweeps").textContent=pol.direct||pol.fixed?"n/a — always on":s.sweeps;
+  $("c-exposed").textContent=s.exposedTime.toFixed(1)+" s";
+  $("c-spotted").textContent=s.spotted;
+  $("c-time").textContent=s.t.toFixed(1)+" s";
+  $("meter-fill").style.width=pct+"%";
+  var meter=$("meter");meter.setAttribute("aria-valuenow",pct);
+  meter.setAttribute("aria-valuetext",exposureWord(s.exposure)+", "+pct+" percent");
+  $("meter-words").textContent="Exposure is "+exposureWord(s.exposure)+" ("+pct+"%). "
+    +(s.seeingMast>0?"A watcher is looking at the mast right now."
+      :"No watcher is looking at the mast right now.");
+  if(force||s.t-lastAnnounce>15){lastAnnounce=s.t;
+    announce("Coverage "+$("c-coverage").textContent+". Spotted "+s.spotted
+      +" times. Exposure "+exposureWord(s.exposure)+".");}
+}
+
+/* --- run loop: fixed-step simulation, render each frame --- */
+var lastTs=null,acc=0;
+function frame(ts){
+  if(lastTs===null)lastTs=ts;
+  var dt=Math.min(0.1,(ts-lastTs)/1000);lastTs=ts;
+  if(playing&&!reduced){
+    acc+=dt;
+    while(acc>=1/60){step(1/60);acc-=1/60;}
+    draw();updateWords(false);
+  }
+  requestAnimationFrame(frame);
+}
+function setPlaying(p){playing=p;$("btn-play").textContent=p?"Pause":"Play";}
+
+document.querySelectorAll('input[name=policy],input[name=scenario]')
+  .forEach(function(el){el.addEventListener("change",reset);});
+$("btn-play").addEventListener("click",function(){setPlaying(!playing);});
+$("btn-step").addEventListener("click",function(){
+  for(var i=0;i<60;i++)step(1/60); draw(); updateWords(true);});
+$("btn-reset").addEventListener("click",reset);
+$("chk-motion").addEventListener("change",function(e){
+  reduced=e.target.checked;
+  if(reduced){setPlaying(false);announce("Reduced motion on. Use Step 1 second to advance.");}
+});
+document.addEventListener("keydown",function(e){
+  if(e.target.matches("input,textarea,select"))return;
+  var pols=["periscope","periscope_peek","direct","fixed_mirror"];
+  if(e.code==="Space"&&e.target.tagName!=="BUTTON"){e.preventDefault();setPlaying(!playing);}
+  else if(e.key==="."){$("btn-step").click();}
+  else if(e.key==="ArrowLeft"){state.bearingOffset=Math.max(-80,state.bearingOffset-5);draw();updateWords(false);}
+  else if(e.key==="ArrowRight"){state.bearingOffset=Math.min(80,state.bearingOffset+5);draw();updateWords(false);}
+  else if(e.key>="1"&&e.key<="4"){
+    document.querySelector('input[name=policy][value="'+pols[+e.key-1]+'"]').checked=true;reset();}
+  else if(e.key==="r"||e.key==="R"){reset();}
+});
+
+/* Loading state clears only after the first real frame is drawn. */
+if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+  reduced=true;$("chk-motion").checked=true;setPlaying(false);
+}
+reset();
+requestAnimationFrame(function(ts){
+  draw();updateWords(true);
+  $("loading").hidden=true;
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>

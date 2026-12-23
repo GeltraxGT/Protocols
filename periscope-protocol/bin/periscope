@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Periscope Protocol CLI (research toy, simulation only).
+
+Usage:
+  periscope demo [--policy P] [--scenario S] [--seed N]
+  periscope bench
+  periscope sim  [--policy P] [--scenario S] [--seed N]
+
+Exit codes: 0 success, 2 core simulation absent (refusal, nothing
+fabricated), 1 usage or runtime error.
+"""
+import argparse
+import importlib.util
+import json
+import os
+import sys
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def load_bench():
+    path = os.path.join(REPO_ROOT, "bench", "bench.py")
+    spec = importlib.util.spec_from_file_location("periscope_bench", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):  # usage errors are exit 1, not argparse's 2
+        self.print_usage(sys.stderr)
+        self.exit(1, "%s: error: %s\n" % (self.prog, message))
+
+
+def build_parser(bench):
+    parser = Parser(
+        prog="periscope",
+        description="Periscope Protocol — indirect observation toy "
+                    "simulation. Research toy only; not a sensing product.")
+    sub = parser.add_subparsers(dest="command", parser_class=Parser)
+    for name, help_text in (
+            ("demo", "small narrated run, counters in words"),
+            ("sim", "one run, metrics as JSON")):
+        p = sub.add_parser(name, help=help_text)
+        p.add_argument("--policy", default="periscope",
+                       choices=bench.POLICIES)
+        p.add_argument("--scenario", default="obstructed",
+                       choices=bench.SCENARIOS)
+        p.add_argument("--seed", type=int, default=1)
+    sub.add_parser("bench", help="full policy x scenario matrix -> "
+                                 "bench/results.json")
+    return parser
+
+
+def describe(policy, scenario, seed, metrics):
+    lines = [
+        "Periscope Protocol demo (research toy simulation)",
+        "policy=%s scenario=%s seed=%d" % (policy, scenario, seed),
+    ]
+    words = [
+        ("coverage", "fraction of target events observed", "%.3f"),
+        ("detection_latency", "mean ticks to first observation", "%.2f"),
+        ("exposure_ticks", "ticks the mast/sensor was exposed", "%.0f"),
+        ("spotted", "times watchers spotted the mast", "%.0f"),
+        ("staleness", "mean ticks since each sector was last seen", "%.2f"),
+        ("sweeps", "sweeps/peeks completed", "%.0f"),
+    ]
+    for key, label, fmt in words:
+        if key in metrics:
+            lines.append("  %-55s %s" % (label + ":", fmt % metrics[key]))
+    extra = [k for k in sorted(metrics)
+             if k not in {w[0] for w in words}]
+    for key in extra:
+        lines.append("  %-55s %s" % (key + ":", metrics[key]))
+    lines.append("Trade-off in one line: coverage is bought with exposure; "
+                 "see SPEC.md for the model and its honest limits.")
+    return "\n".join(lines)
+
+
+def main(argv=None):
+    bench = load_bench()
+    parser = build_parser(bench)
+    args = parser.parse_args(argv)
+    if not args.command:
+        parser.print_usage(sys.stderr)
+        return 1
+    if args.command == "bench":
+        return bench.main([])
+    try:
+        run_simulation = bench.load_core()
+    except bench.CoreAbsent as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 2
+    try:
+        metrics = bench.run_one(run_simulation, args.policy,
+                                args.scenario, args.seed)
+    except Exception as exc:
+        print("error: simulation failed: %r" % (exc,), file=sys.stderr)
+        return 1
+    if args.command == "demo":
+        print(describe(args.policy, args.scenario, args.seed, metrics))
+    else:  # sim
+        print(json.dumps({"policy": args.policy, "scenario": args.scenario,
+                          "seed": args.seed, "metrics": metrics},
+                         indent=2, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

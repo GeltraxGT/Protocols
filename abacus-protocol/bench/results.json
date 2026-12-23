@@ -1,0 +1,164 @@
+{
+  "policies": [
+    "soroban",
+    "suanpan",
+    "register"
+  ],
+  "results": {
+    "register": {
+      "addition_chain": {
+        "completed": 24.0,
+        "correct": 24.0,
+        "detected_errors": 0.0,
+        "error_rate": 0.0,
+        "mean_ops": 9.0,
+        "mean_ticks": 9.0,
+        "undetected_errors": 0.0
+      },
+      "audit": {
+        "completed": 24.0,
+        "correct": 3.0,
+        "detected_errors": 0.0,
+        "error_rate": 0.875,
+        "mean_ops": 13.0,
+        "mean_ticks": 13.0,
+        "undetected_errors": 48.8
+      },
+      "large_numbers": {
+        "completed": 24.0,
+        "correct": 24.0,
+        "detected_errors": 0.0,
+        "error_rate": 0.0,
+        "mean_ops": 4.433333333333334,
+        "mean_ticks": 5.466666666666667,
+        "undetected_errors": 0.0
+      },
+      "multiplication": {
+        "completed": 24.0,
+        "correct": 24.0,
+        "detected_errors": 0.0,
+        "error_rate": 0.0,
+        "mean_ops": 2.0,
+        "mean_ticks": 4.0,
+        "undetected_errors": 0.0
+      },
+      "noisy_operator": {
+        "completed": 24.0,
+        "correct": 0.2,
+        "detected_errors": 0.0,
+        "error_rate": 0.9916666666666666,
+        "mean_ops": 9.0,
+        "mean_ticks": 9.0,
+        "undetected_errors": 57.2
+      }
+    },
+    "soroban": {
+      "addition_chain": {
+        "completed": 24.0,
+        "correct": 24.0,
+        "detected_errors": 0.0,
+        "error_rate": 0.0,
+        "mean_ops": 82.50833333333334,
+        "mean_ticks": 97.83333333333334,
+        "undetected_errors": 0.0
+      },
+      "audit": {
+        "completed": 24.0,
+        "correct": 24.0,
+        "detected_errors": 48.4,
+        "error_rate": 0.0,
+        "mean_ops": 196.40833333333336,
+        "mean_ticks": 268.0583333333333,
+        "undetected_errors": 0.4
+      },
+      "large_numbers": {
+        "completed": 24.0,
+        "correct": 24.0,
+        "detected_errors": 0.0,
+        "error_rate": 0.0,
+        "mean_ops": 113.55833333333332,
+        "mean_ticks": 131.01666666666668,
+        "undetected_errors": 0.0
+      },
+      "multiplication": {
+        "completed": 24.0,
+        "correct": 24.0,
+        "detected_errors": 0.0,
+        "error_rate": 0.0,
+        "mean_ops": 30.05,
+        "mean_ticks": 31.06666666666667,
+        "undetected_errors": 0.0
+      },
+      "noisy_operator": {
+        "completed": 24.0,
+        "correct": 0.4,
+        "detected_errors": 0.0,
+        "error_rate": 0.9833333333333334,
+        "mean_ops": 82.59166666666667,
+        "mean_ticks": 98.025,
+        "undetected_errors": 57.2
+      }
+    },
+    "suanpan": {
+      "addition_chain": {
+        "completed": 24.0,
+        "correct": 24.0,
+        "detected_errors": 0.0,
+        "error_rate": 0.0,
+        "mean_ops": 82.50833333333334,
+        "mean_ticks": 136.875,
+        "undetected_errors": 0.0
+      },
+      "audit": {
+        "completed": 24.0,
+        "correct": 24.0,
+        "detected_errors": 48.4,
+        "error_rate": 0.0,
+        "mean_ops": 193.875,
+        "mean_ticks": 323.5166666666667,
+        "undetected_errors": 0.4
+      },
+      "large_numbers": {
+        "completed": 24.0,
+        "correct": 24.0,
+        "detected_errors": 0.0,
+        "error_rate": 0.0,
+        "mean_ops": 113.55833333333332,
+        "mean_ticks": 162.6,
+        "undetected_errors": 0.0
+      },
+      "multiplication": {
+        "completed": 24.0,
+        "correct": 24.0,
+        "detected_errors": 0.0,
+        "error_rate": 0.0,
+        "mean_ops": 30.05,
+        "mean_ticks": 34.06666666666667,
+        "undetected_errors": 0.0
+      },
+      "noisy_operator": {
+        "completed": 24.0,
+        "correct": 1.6,
+        "detected_errors": 7.0,
+        "error_rate": 0.9333333333333333,
+        "mean_ops": 88.35,
+        "mean_ticks": 143.55,
+        "undetected_errors": 50.2
+      }
+    }
+  },
+  "scenarios": [
+    "addition_chain",
+    "multiplication",
+    "noisy_operator",
+    "audit",
+    "large_numbers"
+  ],
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ]
+}
