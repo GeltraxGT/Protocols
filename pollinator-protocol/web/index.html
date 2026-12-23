@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pollinator Protocol — simulation demo</title>
+<meta name="description" content="A labelled simulation of agents carrying context grains between isolated services, with open, selective, strict, and central-registry acceptance policies.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Pollinator Protocol</h1>
+  <p class="label" role="note"><strong>Simulation.</strong> This is a toy model running entirely in your
+  browser — no real services, agents, or data are involved. Numbers below describe this
+  simulation only, not any deployed system.</p>
+  <p class="lede">Flowers are isolated services, grouped into four species. Bees are agents with a
+  carrying capacity of three grains. A beneficial idea starts at one flower; can it reach the rest
+  before a contaminant — which mimics high fitness, so flowers cannot spot it — spreads instead?</p>
+</header>
+
+<main>
+  <section class="stage" aria-label="Simulation stage">
+    <div id="loading" class="loading" role="status">Loading simulation…</div>
+    <canvas id="field" width="920" height="560" tabindex="0"
+      aria-label="Canvas showing bees moving between flowers. Use the controls beside it, or press P to pause, R to reset, 1 to 4 to switch policy, and C to toggle the contaminant."></canvas>
+    <ul class="legend" aria-label="Legend">
+      <li><span class="swatch species-a"></span>Species A</li>
+      <li><span class="swatch species-b"></span>Species B</li>
+      <li><span class="swatch species-c"></span>Species C</li>
+      <li><span class="swatch species-d"></span>Species D</li>
+      <li><span class="swatch known"></span>Knows the target idea (ring)</li>
+      <li><span class="swatch contaminated"></span>Contaminated (dark centre)</li>
+      <li><span class="swatch bee"></span>Bee (agent)</li>
+    </ul>
+  </section>
+
+  <aside class="panel">
+    <form id="controls">
+      <fieldset>
+        <legend>Acceptance policy</legend>
+        <label><input type="radio" name="policy" value="open"> Open — accept every grain</label>
+        <label><input type="radio" name="policy" value="selective" checked> Selective — own species always; foreign only if fitness ≥ 0.7</label>
+        <label><input type="radio" name="policy" value="strict"> Strict — own species only</label>
+        <label><input type="radio" name="policy" value="registry"> Central registry — flowers poll a registry and trust what it sends</label>
+      </fieldset>
+      <label class="check"><input type="checkbox" id="contaminant" checked>
+        Contaminant present (harmful, but mimics fitness 0.95 — flowers cannot observe harm)</label>
+      <div class="buttons">
+        <button type="button" id="pause" aria-pressed="false">Pause</button>
+        <button type="button" id="step">Step once</button>
+        <button type="button" id="reset">Reset</button>
+      </div>
+      <p class="keys">Keyboard: <kbd>P</kbd> pause · <kbd>R</kbd> reset ·
+      <kbd>1</kbd>–<kbd>4</kbd> policy · <kbd>C</kbd> contaminant</p>
+    </form>
+
+    <section class="counters" aria-label="Simulation counters">
+      <h2>What is happening</h2>
+      <p id="summary" aria-live="polite">Simulation starting…</p>
+      <dl>
+        <div><dt>Coverage</dt><dd id="coverage">0%</dd></div>
+        <div><dt>Contamination</dt><dd id="contamination">0%</dd></div>
+        <div><dt>Cross-pollinations</dt><dd id="cross">0</dd></div>
+        <div><dt>Rejections</dt><dd id="rejections">0</dd></div>
+        <div><dt>Tick</dt><dd id="tick">0</dd></div>
+      </dl>
+      <p class="note" id="policy-note"></p>
+    </section>
+  </aside>
+</main>
+
+<footer>
+  <p>Honest limits: fitness and harm are invented numbers; the contaminant's harmfulness is ground
+  truth for the counters only and is never visible to a flower's decision. Bees preferentially
+  pick up higher-fitness grains, which helps both the target idea and its mimic. Changing the policy or
+  contaminant toggle resets the field so runs stay comparable. This page loads no external
+  resources and sends nothing anywhere.</p>
+</footer>
+
+<script src="pollinator.js"></script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+{
+  "benchmark": "origami-protocol bench/benchmark.py",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-56-generic-x86_64-with-glibc2.39",
+  "repeats": 20,
+  "gzip": "gzip.compress, compresslevel=6, mtime=0",
+  "json": "json.dumps separators=(',',':') ensure_ascii=False, UTF-8",
+  "note": "Folding is not compression: gzip(JSON) beats folded bytes on size for every dataset here, and gzip(folded) is only sometimes smaller than gzip(JSON). Ratios below 1.0 mean the folded form is smaller than the JSON form it is compared against.",
+  "datasets": [
+    {
+      "name": "records_500",
+      "patterned": true,
+      "sizes_bytes": {
+        "json": 48381,
+        "folded": 19453,
+        "gzip_json": 5924,
+        "gzip_folded": 5399
+      },
+      "folded_vs_json_ratio": 0.4021,
+      "gzip_folded_vs_gzip_json_ratio": 0.9114,
+      "times_ms_median": {
+        "fold_ms": 3.0131,
+        "unfold_ms": 3.5447,
+        "json_encode_ms": 1.1905,
+        "json_decode_ms": 1.0708
+      }
+    },
+    {
+      "name": "tree_depth7",
+      "patterned": true,
+      "sizes_bytes": {
+        "json": 11993,
+        "folded": 9947,
+        "gzip_json": 842,
+        "gzip_folded": 886
+      },
+      "folded_vs_json_ratio": 0.8294,
+      "gzip_folded_vs_gzip_json_ratio": 1.0523,
+      "times_ms_median": {
+        "fold_ms": 0.9946,
+        "unfold_ms": 1.4098,
+        "json_encode_ms": 0.1545,
+        "json_decode_ms": 0.1215
+      }
+    },
+    {
+      "name": "telemetry_1000",
+      "patterned": true,
+      "sizes_bytes": {
+        "json": 95712,
+        "folded": 44023,
+        "gzip_json": 19237,
+        "gzip_folded": 19277
+      },
+      "folded_vs_json_ratio": 0.46,
+      "gzip_folded_vs_gzip_json_ratio": 1.0021,
+      "times_ms_median": {
+        "fold_ms": 7.9439,
+        "unfold_ms": 6.7737,
+        "json_encode_ms": 2.1049,
+        "json_decode_ms": 2.36
+      }
+    },
+    {
+      "name": "mixed_document",
+      "patterned": false,
+      "sizes_bytes": {
+        "json": 13288,
+        "folded": 12901,
+        "gzip_json": 575,
+        "gzip_folded": 575
+      },
+      "folded_vs_json_ratio": 0.9709,
+      "gzip_folded_vs_gzip_json_ratio": 1.0,
+      "times_ms_median": {
+        "fold_ms": 0.1883,
+        "unfold_ms": 0.2982,
+        "json_encode_ms": 0.0937,
+        "json_decode_ms": 0.052
+      }
+    },
+    {
+      "name": "small_record",
+      "patterned": true,
+      "sizes_bytes": {
+        "json": 23,
+        "folded": 26,
+        "gzip_json": 43,
+        "gzip_folded": 46
+      },
+      "folded_vs_json_ratio": 1.1304,
+      "gzip_folded_vs_gzip_json_ratio": 1.0698,
+      "times_ms_median": {
+        "fold_ms": 0.012,
+        "unfold_ms": 0.0126,
+        "json_encode_ms": 0.0034,
+        "json_decode_ms": 0.0021
+      }
+    }
+  ]
+}
