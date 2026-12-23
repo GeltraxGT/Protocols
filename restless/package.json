@@ -1,0 +1,26 @@
+{
+  "name": "restless-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @geltraxgt/restless-protocol && npm run build -w @geltraxgt/restless-server && npm run build -w @geltraxgt/restless-client && npm run build -w @geltraxgt/restless-edge && npm run build -w @geltraxgt/restless-blob && npm run build -w @geltraxgt/restless-bridge && npm run build -w @geltraxgt/restless-cli && npm run build -w @geltraxgt/restless-demo",
+    "test": "npm run build && npm run test --workspaces --if-present",
+    "bench": "node bench/bench.mjs",
+    "demo": "node apps/demo/dist/server.js",
+    "bench:lownet": "node bench/lownet.mjs",
+    "bench:fixes": "node bench/fixes.mjs",
+    "bench:scale": "node bench/scale.mjs",
+    "bench:cdn": "node bench/cdn.mjs",
+    "pack:check": "node scripts/pack-check.mjs",
+    "conformance": "node conformance/run.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0"
+  }
+}
