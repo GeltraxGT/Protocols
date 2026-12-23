@@ -1,0 +1,58 @@
+{
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "generations": 40,
+  "scenarios": [
+    {
+      "name": "evolved-isolated",
+      "overrides": {
+        "cross_rate": 0.0
+      },
+      "final_mean": {
+        "success": 0.7983333333333333,
+        "cross_success": null,
+        "dialect_distance": 0.9666666666666667,
+        "translation_success": 0.85,
+        "coverage": 0.9826388888888888,
+        "mean_code_length": 2.455784117145219,
+        "distinct_codes_per_meaning": 3.4916666666666667
+      }
+    },
+    {
+      "name": "evolved-mixing",
+      "overrides": {
+        "cross_rate": 0.2
+      },
+      "final_mean": {
+        "success": 0.708,
+        "cross_success": 0.6893354763562414,
+        "dialect_distance": 0.38333333333333336,
+        "translation_success": 0.875,
+        "coverage": 0.9871527777777778,
+        "mean_code_length": 2.3409169225121063,
+        "distinct_codes_per_meaning": 2.775
+      }
+    },
+    {
+      "name": "fixed-protocol",
+      "overrides": {
+        "cross_rate": 0.2,
+        "fixed": true
+      },
+      "final_mean": {
+        "success": 1.0,
+        "cross_success": 1.0,
+        "dialect_distance": 0.0,
+        "translation_success": 1.0,
+        "coverage": 1.0,
+        "mean_code_length": 3.0,
+        "distinct_codes_per_meaning": 1.0
+      }
+    }
+  ]
+}

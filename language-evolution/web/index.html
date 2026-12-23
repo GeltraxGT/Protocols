@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Language Evolution — in-browser simulation</title>
+<meta name="description" content="Agents invent codes for meanings, successful codes spread, isolated communities form dialects, and translation emerges via a meaning pivot.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <p class="eyebrow">Crazy Concepts · simulation / research toy</p>
+  <h1>Language Evolution</h1>
+  <p class="lede">Two communities of agents must talk about the same 24 meanings
+  (colour–shape pairs like <em>red-circle</em>) but start with no shared words.
+  Senders invent codes from the alphabet <code>abcd</code>; receivers learn from
+  ostensive feedback after a failure; successful codes spread. Keep the
+  communities apart and dialects diverge — let them mix and a shared language,
+  plus translation through the meaning pivot, emerges.</p>
+  <p class="badge">In-browser simulation — a self-contained JavaScript mirror of
+  the Python core rules. No server, no network, no LLM. Toy meanings; not a
+  model of human language.</p>
+</header>
+
+<main>
+  <p id="loading" role="status">Loading simulation…</p>
+
+  <section id="app" hidden aria-label="Language evolution simulation">
+    <div class="controls" role="group" aria-label="Simulation controls">
+      <button id="play" type="button" aria-pressed="false">▶ Play</button>
+      <button id="step" type="button">Step one generation</button>
+      <button id="reset" type="button">Reset</button>
+      <label>Cross-talk between communities
+        <input id="cross" type="range" min="0" max="50" value="5" step="1"
+               aria-describedby="cross-val">
+        <span id="cross-val">5% of interactions cross communities</span>
+      </label>
+      <label>Mutation when a learner inherits
+        <input id="mutation" type="range" min="0" max="20" value="2" step="1"
+               aria-describedby="mutation-val">
+        <span id="mutation-val">2% of inherited codes mutate</span>
+      </label>
+      <label>Seed
+        <input id="seed" type="number" value="42" min="0" max="999999">
+      </label>
+    </div>
+    <p class="keys">Keyboard: <kbd>P</kbd> play / pause · <kbd>S</kbd> step ·
+    <kbd>R</kbd> reset. All controls are reachable with <kbd>Tab</kbd>.</p>
+
+    <p id="status" role="status" aria-live="polite">Ready. Press Play or Step.</p>
+
+    <div class="readouts" aria-label="Current measurements">
+      <div><span class="k">Generation</span><strong id="r-gen">0</strong></div>
+      <div><span class="k">Success within communities</span><strong id="r-success">—</strong></div>
+      <div><span class="k">Success across communities</span><strong id="r-cross">—</strong></div>
+      <div><span class="k">Dialect distance</span><strong id="r-distance">—</strong></div>
+      <div><span class="k">Mean code length</span><strong id="r-length">—</strong></div>
+      <div><span class="k">Coverage</span><strong id="r-coverage">—</strong></div>
+      <div><span class="k">Translation via meaning pivot</span><strong id="r-translate">—</strong></div>
+    </div>
+
+    <div class="communities">
+      <section aria-labelledby="h-a">
+        <h2 id="h-a">Community A <span class="tag">north</span></h2>
+        <div id="agents-a" class="agents" aria-label="Community A agents"></div>
+        <h3>Majority dialect codes</h3>
+        <table id="lex-a"><caption class="sr">Community A majority code per meaning (first eight meanings)</caption>
+          <thead><tr><th scope="col">Meaning</th><th scope="col">Code</th></tr></thead>
+          <tbody></tbody></table>
+      </section>
+      <section aria-labelledby="h-b">
+        <h2 id="h-b">Community B <span class="tag">south</span></h2>
+        <div id="agents-b" class="agents" aria-label="Community B agents"></div>
+        <h3>Majority dialect codes</h3>
+        <table id="lex-b"><caption class="sr">Community B majority code per meaning (first eight meanings)</caption>
+          <thead><tr><th scope="col">Meaning</th><th scope="col">Code</th></tr></thead>
+          <tbody></tbody></table>
+      </section>
+    </div>
+    <p id="dialect-note" class="note"></p>
+
+    <section aria-labelledby="h-chart">
+      <h2 id="h-chart">History</h2>
+      <canvas id="chart" width="880" height="260" role="img"
+        aria-label="Line chart of communication success and dialect distance per generation. The same numbers are in the readouts above and the status line."></canvas>
+      <p class="legend"><span class="sw success"></span> success rate (words: rising is better)
+      · <span class="sw distance"></span> dialect distance (0 = identical dialects, 1 = no shared codes)</p>
+    </section>
+
+    <section aria-labelledby="h-how">
+      <h2 id="h-how">How it works</h2>
+      <ol>
+        <li><strong>Invent.</strong> A sender who has no code for a meaning invents
+        one (2–4 letters from <code>abcd</code>) and remembers it.</li>
+        <li><strong>Learn.</strong> If the receiver guesses wrong, ostensive
+        feedback reveals the intended meaning and the receiver learns the code —
+        a stated assumption of the toy. On success, both keep the code.</li>
+        <li><strong>Shorten.</strong> Frequent codes may shed their last letter
+        when the short form is unambiguous, so successful codes get shorter.</li>
+        <li><strong>Inherit.</strong> Each generation, some agents are replaced by
+        learners who copy a parent's lexicon imperfectly (fidelity 90%) and
+        mutate a few codes — the mutation slider controls that rate.</li>
+        <li><strong>Diverge or converge.</strong> With cross-talk at 0% the two
+        dialects drift apart; raise it and codes leak across until one language
+        wins. Translation pivots code → meaning → the other dialect's code.</li>
+      </ol>
+      <p>Meanings are sampled Zipf-like (common meanings are talked about more).
+      Deterministic per seed. The Python package in this repository implements
+      the same rules with tests and benchmarks.</p>
+    </section>
+  </section>
+</main>
+<footer><p>Language Evolution · MIT · simulation only — agents are programmatic, no LLM.</p></footer>
+<script src="app.js"></script>
+</body>
+</html>
